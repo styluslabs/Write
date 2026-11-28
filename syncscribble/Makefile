@@ -295,6 +295,7 @@ TEST_SOURCES = \
   ../scribbletest/redrawcheck.cpp \
   ../scribbletest/swbservertest.cpp \
   ../scribbletest/filetest.cpp \
+  ../scribbletest/textedittest.cpp \
   ../scribbletest/testmain.cpp \
   $(AUTOMATION_SOURCES)
 TEST_LIBS = -lEGL
