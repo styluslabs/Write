@@ -2096,12 +2096,6 @@ void ScribbleApp::insertLatestImage()
     messageBox(Warning, title, fstring(_("No images found in %s"), dir.c_str()));
     return;
   }
-  std::string ext = newest.extension();
-  if(ext == "heic" || ext == "heif") {
-    messageBox(Warning, title, fstring(_("%s is a HEIC image, which this device cannot open."),
-        newest.fileName().c_str()));
-    return;
-  }
 #if PLATFORM_ANDROID
   AndroidHelper::insertImageFile(newest.c_str());
 #else
