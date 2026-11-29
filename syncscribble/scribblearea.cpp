@@ -2016,6 +2016,15 @@ void ScribbleArea::doReleaseEvent(const InputEvent& event)
     tempSelection->deleteStrokes();
     break;
   case MODE_SELECTRECT:
+    if((event.modemod & MODEMOD_CLICK) && currSelection->count() == 0) {
+      Element* tappedImage = NULL;
+      for(Element* s : currPage->children()) {
+        if(s->node->type() == SvgNode::IMAGE && !s->selection() && s->bbox().contains(initialPos))
+          tappedImage = s;
+      }
+      if(tappedImage)
+        currSelection->addStroke(tappedImage);
+    }
     rectSelector->drawHandles = true;
     break;
   case MODE_SELECTRULED:
