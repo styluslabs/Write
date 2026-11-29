@@ -387,7 +387,7 @@ void MainWindow::updateMode()
         subaction->setChecked(true);
       checkedSubMode = subaction;
     }
-    if(action->icon() != subaction->icon())
+    if(action != actionErase && action->icon() != subaction->icon())
       action->setIcon(subaction->icon());
     if(actionTools_Menu->visible()) {
       if(actionTools_Menu->icon() != subaction->icon())
@@ -679,8 +679,6 @@ void MainWindow::setupUI(ScribbleApp* a)
   isFocusable = true;
 
   // set initial icons for tool buttons
-  modeToAction(ScribbleMode::getModeType(app->scribbleMode->eraserMode))->setIcon(
-        modeToAction(app->scribbleMode->eraserMode)->icon());
   modeToAction(ScribbleMode::getModeType(app->scribbleMode->selectMode))->setIcon(
         modeToAction(app->scribbleMode->selectMode)->icon());
   modeToAction(ScribbleMode::getModeType(app->scribbleMode->insSpaceMode))->setIcon(
@@ -1351,7 +1349,7 @@ void MainWindow::setupActions()
   actionAdd_Bookmark->setCheckable(true);
   actionAdd_Bookmark->tooltip = _("Drop beside text to show in bookmark pane");
 
-  actionErase = createAction("actionErase", "Erase", "", "", SLOT(setMode(MODE_ERASE)));
+  actionErase = createAction("actionErase", "Erase", ":/icons/ic_menu_erase.svg", "", SLOT(setMode(MODE_ERASE)));
   actionErase->setCheckable(true);
   actionErase->setMenu(menuErase);
   // erase menu items
