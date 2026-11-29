@@ -444,7 +444,7 @@ public class MainActivity extends SDLActivity implements View.OnTouchListener, V
     String authority = packageId() + ".fileprovider";
     Uri outputFileUri = FileProvider.getUriForFile(getContext(), authority, cameraFile);
     // capture image (camera) intents - get all and add to list
-    final java.util.List<Intent> cameraIntents = new java.util.ArrayList<Intent>();
+    final java.util.List<Intent> pickerIntents = new java.util.ArrayList<Intent>();
     final Intent captureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
     final java.util.List<ResolveInfo> listCam = getPackageManager().queryIntentActivities(captureIntent, 0);
     for(ResolveInfo res : listCam) {
@@ -453,7 +453,17 @@ public class MainActivity extends SDLActivity implements View.OnTouchListener, V
       intent.setPackage(res.activityInfo.packageName);
       intent.putExtra(MediaStore.EXTRA_OUTPUT, outputFileUri);
       //intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-      cameraIntents.add(intent);
+      pickerIntents.add(intent);
+    }
+
+    final Intent browseIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+    browseIntent.addCategory(Intent.CATEGORY_OPENABLE);
+    browseIntent.setType("image/*");
+    browseIntent.putExtra("android.content.extra.SHOW_ADVANCED", true);
+    for(ResolveInfo res : getPackageManager().queryIntentActivities(browseIntent, 0)) {
+      final Intent intent = new Intent(browseIntent);
+      intent.setComponent(new android.content.ComponentName(res.activityInfo.packageName, res.activityInfo.name));
+      pickerIntents.add(intent);
     }
 
     // select image intents
@@ -464,7 +474,7 @@ public class MainActivity extends SDLActivity implements View.OnTouchListener, V
     // combined intent
     final Intent chooserIntent = Intent.createChooser(galleryIntent, "Select Image");
     // prepend the camera options
-    chooserIntent.putExtra(Intent.EXTRA_INITIAL_INTENTS, cameraIntents.toArray(new android.os.Parcelable[]{}));
+    chooserIntent.putExtra(Intent.EXTRA_INITIAL_INTENTS, pickerIntents.toArray(new android.os.Parcelable[]{}));
     startActivityForResult(chooserIntent, ID_GETIMG);
   }
 
