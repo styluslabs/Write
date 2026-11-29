@@ -20,6 +20,8 @@ public:
   void setupUI(ScribbleApp* a);
   void setupActions();
   void createToolBars();
+  void rebuildToolBars();
+  void customizeToolbar();
   Action* modeToAction(int mode);
   void updateMode();
   void refreshScribbleWidget(ScribbleWidget* w, const UIState* uiState);
@@ -110,6 +112,7 @@ public:
   Action* actionSend_PDF;
   Action* actionInsert_Image;
   Action* actionInsert_Latest_Image;
+  Action* actionCustomize_Toolbar;
   Action* actionShare_Document;
   Action* actionOpen_Shared_Doc;
   Action* actionSendImmed;
@@ -144,7 +147,7 @@ public:
   Button* iapButton = NULL;  // iOS IAP
   Widget* toolBarStretch;
   Widget* selPopup;
-  AutoAdjContainer* penToolbarAutoAdj;
+  AutoAdjContainer* penToolbarAutoAdj = NULL;
   std::vector<Widget*> tbWidgets;
   std::string titleStr;
   std::vector<Widget*> penPreviews;

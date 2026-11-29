@@ -970,9 +970,176 @@ void MainWindow::createToolBars()
 
   selectFirst("#main-toolbar-container")->addWidget(adjtb);
 
-  penToolbarAutoAdj = createPenToolbarAutoAdj();
-  penToolbarAutoAdj->setVisible(ScribbleApp::cfg->Bool("showPenToolbar"));
-  selectFirst("#pen-toolbar-container")->addWidget(penToolbarAutoAdj);
+  if(!penToolbarAutoAdj) {
+    penToolbarAutoAdj = createPenToolbarAutoAdj();
+    penToolbarAutoAdj->setVisible(ScribbleApp::cfg->Bool("showPenToolbar"));
+    selectFirst("#pen-toolbar-container")->addWidget(penToolbarAutoAdj);
+  }
+}
+
+void MainWindow::rebuildToolBars()
+{
+  Widget* oldToolbar = selectFirst(".main-toolbar-autoadj");
+  if(!oldToolbar)
+    return;
+  titleButton->removeFromParent();
+  undoRedoBtn->removeFromParent();
+  for(Action* action : actionList) {
+    if(action->menu && action->menu->isDescendantOf(oldToolbar))
+      action->menu->removeFromParent();
+    auto& btns = action->buttons;
+    btns.erase(std::remove_if(btns.begin(), btns.end(),
+        [oldToolbar](Button* b){ return b->isDescendantOf(oldToolbar); }), btns.end());
+  }
+  gui()->deleteWidget(oldToolbar);
+  tbWidgets.clear();
+  pinnedPensBar = NULL;
+  createToolBars();
+  updateMode();
+}
+
+namespace {
+struct ToolbarItemInfo { const char* token; const char* title; bool required; };
+const ToolbarItemInfo toolbarItemInfos[] = {
+  {"docTitle", "Document title", true},
+  {"stretch", "Flexible space", true},
+  {"tools", "Drawing tools", true},
+  {"pinnedPens", "Pinned pens", false},
+  {"undoRedoBtn", "Undo and redo", false},
+  {"seltools", "Cut, copy and paste", false},
+  {"actionInsert_Latest_Image", "Insert latest image", false},
+  {"actionInsert_Image", "Insert image", false},
+  {"actionCustom_Pen", "Pen setup", false},
+  {"actionShow_Bookmarks", "Bookmarks", false},
+  {"actionShow_Clippings", "Clippings", false},
+  {"actionSplitView", "Split view", false},
+  {"actionSave", "Save", false},
+  {"actionNew_Document", "New document", false},
+  {"actionFullscreen", "Fullscreen", false},
+  {"actionOverflow_Menu", "Menu", true},
+};
+
+const ToolbarItemInfo* toolbarItemInfo(const std::string& token)
+{
+  for(const ToolbarItemInfo& info : toolbarItemInfos) {
+    if(token == info.token)
+      return &info;
+  }
+  return NULL;
+}
+
+struct ToolbarEntry { std::string token; bool enabled; };
+struct ToolbarEntryRow { CheckBox* checkbox; Button* upBtn; Button* downBtn; };
+}
+
+void MainWindow::customizeToolbar()
+{
+  auto parseEntries = [](const std::string& tbcfg) {
+    std::vector<ToolbarEntry> entries;
+    for(const std::string& token : splitStr<std::vector>(tbcfg.c_str(), ',', true))
+      entries.push_back({token, true});
+    for(const ToolbarItemInfo& info : toolbarItemInfos) {
+      if(std::none_of(entries.begin(), entries.end(), [&](const ToolbarEntry& e){ return e.token == info.token; }))
+        entries.push_back({info.token, false});
+    }
+    return entries;
+  };
+  auto entryTitle = [this](const std::string& token) -> std::string {
+    if(token == "separator")
+      return _("Separator");
+    if(const ToolbarItemInfo* info = toolbarItemInfo(token))
+      return _(info->title);
+    Action* action = findAction(token.c_str());
+    return action ? action->title : token;
+  };
+  auto isRequired = [](const std::string& token) {
+    const ToolbarItemInfo* info = toolbarItemInfo(token);
+    return info && info->required;
+  };
+
+  auto toolbars = splitStr<std::vector>(ScribbleApp::cfg->String("toolBars2"), ';', true);
+  auto entries = std::make_shared<std::vector<ToolbarEntry>>(parseEntries(toolbars.empty() ? "" : toolbars[0]));
+  auto rows = std::make_shared<std::vector<ToolbarEntryRow>>();
+
+  Dialog* dialog = createDialog(_("Customize Toolbar"));
+  Widget* list = createColumn();
+  list->node->setAttribute("box-anchor", "hfill");
+  ScrollWidget* scroll = new ScrollWidget(new SvgDocument(), list);
+  scroll->node->setAttribute("box-anchor", "fill");
+  Widget* body = dialog->selectFirst(".body-container");
+  body->node->setAttribute("box-anchor", "fill");
+  body->node->setAttribute("layout", "box");
+  body->node->removeAttr("flex-direction");
+  body->node->restyle();
+  body->addWidget(createFillRect());
+  body->addWidget(scroll);
+  Rect pbbox = winBounds();
+  dialog->setWinBounds(Rect::centerwh(pbbox.center(), std::min(pbbox.width() - 40, Dim(440)), pbbox.height() - 80));
+
+  auto updateRow = [entries, rows, entryTitle, isRequired](size_t ii) {
+    const ToolbarEntry& entry = (*entries)[ii];
+    ToolbarEntryRow& row = (*rows)[ii];
+    bool required = isRequired(entry.token);
+    row.checkbox->selectFirst("text")->setText(entryTitle(entry.token).c_str());
+    row.checkbox->setChecked(entry.enabled || required);
+    row.checkbox->setEnabled(!required);
+    row.upBtn->setEnabled(ii > 0);
+    row.downBtn->setEnabled(ii + 1 < entries->size());
+  };
+  auto addRow = [entries, rows, list, updateRow]() {
+    size_t ii = rows->size();
+    CheckBox* checkbox = createCheckBox(" ", false);
+    checkbox->onToggled = [entries, ii](bool checked){ (*entries)[ii].enabled = checked; };
+    Button* upBtn = createToolbutton(SvgGui::useFile(":/icons/ic_menu_move_up.svg"), _("Move up"));
+    Button* downBtn = createToolbutton(SvgGui::useFile(":/icons/ic_menu_move_down.svg"), _("Move down"));
+    auto moveEntry = [entries, updateRow](size_t from, size_t to) {
+      std::swap((*entries)[from], (*entries)[to]);
+      updateRow(from);
+      updateRow(to);
+    };
+    upBtn->onClicked = [moveEntry, ii](){ moveEntry(ii, ii - 1); };
+    downBtn->onClicked = [moveEntry, ii](){ moveEntry(ii, ii + 1); };
+    Widget* row = createRow({checkbox, createStretch(), upBtn, downBtn}, "0 6");
+    row->node->addClass("toolbar-entry-row");
+    list->addWidget(row);
+    rows->push_back({checkbox, upBtn, downBtn});
+  };
+  auto syncRows = [this, entries, rows, list, addRow, updateRow]() {
+    if(rows->size() > entries->size()) {
+      gui()->deleteContents(list, ".toolbar-entry-row");
+      rows->clear();
+    }
+    while(rows->size() < entries->size())
+      addRow();
+    for(size_t ii = 0; ii < entries->size(); ++ii)
+      updateRow(ii);
+  };
+  syncRows();
+
+  dialog->cancelBtn = dialog->addButton(_("Cancel"), [dialog](){ dialog->finish(Dialog::CANCELLED); });
+  dialog->addButton(_("Reset"), [entries, parseEntries, syncRows](){
+    *entries = parseEntries(ScribbleConfig().String("toolBars2"));
+    syncRows();
+  });
+  dialog->addButton(_("Add Separator"), [entries, syncRows](){
+    entries->push_back({"separator", true});
+    syncRows();
+  });
+  dialog->acceptBtn = dialog->addButton(_("Save"), [dialog, entries, isRequired, toolbars](){
+    std::string tbcfg;
+    for(const ToolbarEntry& entry : *entries) {
+      if(entry.enabled || isRequired(entry.token))
+        tbcfg += (tbcfg.empty() ? "" : ",") + entry.token;
+    }
+    for(size_t ii = 1; ii < toolbars.size(); ++ii)
+      tbcfg += ";" + toolbars[ii];
+    ScribbleApp::cfg->set("toolBars2", tbcfg.c_str());
+    dialog->finish(Dialog::ACCEPTED);
+  });
+  Application::asyncDialog(dialog, [this](int result){
+    if(result == Dialog::ACCEPTED)
+      rebuildToolBars();
+  });
 }
 
 void MainWindow::setupActions()
@@ -1090,6 +1257,8 @@ void MainWindow::setupActions()
       "Insert Image...", ":/icons/ic_menu_add_pic.svg", "", SLOT(insertImage()));
   actionInsert_Latest_Image = createAction("actionInsert_Latest_Image",
       "Insert Latest Image", ":/icons/ic_menu_latest_pic.svg", "", SLOT(insertLatestImage()));
+  actionCustomize_Toolbar = createAction("actionCustomize_Toolbar",
+      "Customize Toolbar...", ":/icons/ic_menu_toolbar.svg", "", [this](){ customizeToolbar(); });
   // insert pages from another document
   actionInsertDocument = createAction("actionInsertDocument", "Insert Document...", "", "", SLOT(insertDocument()));
   actionShow_Clippings = createAction("actionShow_Clippings",
@@ -1400,6 +1569,7 @@ void MainWindow::setupActions()
   overflowMenu->addAction(actionPage_Setup);
   overflowMenu->addAction(actionInsert_Image);  // move to Document menu?
   overflowMenu->addAction(actionInsert_Latest_Image);
+  overflowMenu->addAction(actionCustomize_Toolbar);
   overflowMenu->addAction(actionPreferences);
 
 #ifdef SCRIBBLE_TEST

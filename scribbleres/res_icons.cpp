@@ -437,6 +437,22 @@ static const char* icons__ic_menu_minus_svg = R"~~~~(<?xml version="1.0" encodin
 </svg>
 )~~~~";
 
+static const char* icons__ic_menu_move_down_svg = R"~~~~(<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="96px" height="96px" viewBox="-92 -1052 1144 1144">
+<g class="icon">
+  <path d="M469-358q-5-2-10-7L261-563q-9-9-8.5-21.5T262-606q9-9 21.5-9t21.5 9l175 176 176-176q9-9 21-8.5t21 9.5q9 9 9 21.5t-9 21.5L501-365q-5 5-10 7t-11 2q-6 0-11-2Z"/>
+</g>
+</svg>
+)~~~~";
+
+static const char* icons__ic_menu_move_up_svg = R"~~~~(<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="96px" height="96px" viewBox="-92 -1052 1144 1144">
+<g class="icon">
+  <path d="M480-554 304-378q-9 9-21 8.5t-21-9.5q-9-9-9-21.5t9-21.5l197-197q9-9 21-9t21 9l198 198q9 9 9 21t-9 21q-9 9-21.5 9t-21.5-9L480-554Z"/>
+</g>
+</svg>
+)~~~~";
+
 static const char* icons__ic_menu_next_svg = R"~~~~(<?xml version="1.0" encoding="utf-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="96px" height="96px" viewBox="-92 -1052 1144 1144">
 <g class="icon">
@@ -696,6 +712,14 @@ static const char* icons__ic_menu_stretch_svg = R"~~~~(<?xml version="1.0" encod
 </svg>
 )~~~~";
 
+static const char* icons__ic_menu_toolbar_svg = R"~~~~(<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="96px" height="96px" viewBox="-92 -1052 1144 1144">
+<g class="icon">
+  <path d="M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm0-513h600v-147H180v147Zm600 60H180v393h600v-393Zm-600-60v60-60Zm0 0v-147 147Zm0 60v393-393Z"/>
+</g>
+</svg>
+)~~~~";
+
 static const char* icons__ic_menu_undo_svg = R"~~~~(<?xml version="1.0" encoding="utf-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="96px" height="96px" viewBox="-92 -1052 1144 1144">
 <g class="icon">
@@ -824,6 +848,8 @@ static void LOAD_RES_FN() { addStringResources({
   {"icons/ic_menu_latest_pic.svg", icons__ic_menu_latest_pic_svg},
   {"icons/ic_menu_link.svg", icons__ic_menu_link_svg},
   {"icons/ic_menu_minus.svg", icons__ic_menu_minus_svg},
+  {"icons/ic_menu_move_down.svg", icons__ic_menu_move_down_svg},
+  {"icons/ic_menu_move_up.svg", icons__ic_menu_move_up_svg},
   {"icons/ic_menu_next.svg", icons__ic_menu_next_svg},
   {"icons/ic_menu_no_save.svg", icons__ic_menu_no_save_svg},
   {"icons/ic_menu_overflow.svg", icons__ic_menu_overflow_svg},
@@ -853,6 +879,7 @@ static void LOAD_RES_FN() { addStringResources({
   {"icons/ic_menu_split_rl.svg", icons__ic_menu_split_rl_svg},
   {"icons/ic_menu_split_tb.svg", icons__ic_menu_split_tb_svg},
   {"icons/ic_menu_stretch.svg", icons__ic_menu_stretch_svg},
+  {"icons/ic_menu_toolbar.svg", icons__ic_menu_toolbar_svg},
   {"icons/ic_menu_undo.svg", icons__ic_menu_undo_svg},
   {"icons/ic_menu_zoom.svg", icons__ic_menu_zoom_svg},
   {"icons/ic_scroll_handle.svg", icons__ic_scroll_handle_svg},
