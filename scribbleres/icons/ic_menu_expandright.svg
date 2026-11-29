@@ -1,17 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<svg version="1.2" baseProfile="tiny" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
-	 x="0px" y="0px" width="96px" height="96px" viewBox="0 0 96 96" xml:space="preserve">
+<svg xmlns="http://www.w3.org/2000/svg" width="96px" height="96px" viewBox="-92 -1052 1144 1144">
 <g class="icon">
-  <rect x="24.75" y="45.76" width="24.564" height="2"/>
-  <rect x="24.75" y="39.75" width="14.448" height="2"/>
-  <rect x="24.75" y="33.75" width="18.781" height="2"/>
-  <rect x="24.75" y="27.75" width="26.005" height="2"/>
-  <rect x="24.75" y="21.75" width="14.448" height="2"/>
-</g>
-<g class="icon stroked" fill="none" stroke="currentColor">
-  <rect stroke-width="4" x="16.745" y="11.74" width="62.385" height="47.01"/>
-</g>
-<g class="icon stroked dashed" fill="none" stroke="currentColor">
-  <line stroke-width="4" stroke-dasharray="4,3" x1="58.755" y1="56.875" x2="58.755" y2="13.5"/>
+  <path d="M828.5-248.5Q820-257 820-270v-420q0-13 8.5-21.5T850-720q13 0 21.5 8.5T880-690v420q0 13-8.5 21.5T850-240q-13 0-21.5-8.5ZM606-450H110q-13 0-21.5-8.5T80-480q0-13 8.5-21.5T110-510h496L459-658q-9-9-9-21t9-21q9-9 21-9t21 9l199 199q5 5 7 10t2 11q0 6-2 11t-7 10L501-260q-9 9-21 9t-21-9q-9-9-9-21.5t9-21.5l147-147Z"/>
 </g>
 </svg>

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<svg version="1.2" baseProfile="tiny" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
-  x="0px" y="0px" width="96px" height="96px" viewBox="0 0 48 48" xml:space="preserve">
+<svg xmlns="http://www.w3.org/2000/svg" width="96px" height="96px" viewBox="-92 -1052 1144 1144">
 <g class="icon">
-  <path d="M6 6v36h36V6H6z M9 12h30v12h-30z M9 26h30v13h-30z"/>
-  <path d="M24.9 31.5 l0,-3.6 -1.8,0 0,3.6 -3.6,0 0,1.8 3.6,0 0,3.6 1.8,0 0,-3.6 3.6,0 0,-1.8 -3.6,0" />
+  <path d="M180-510q-24 0-42-18t-18-42v-210q0-24 18-42t42-18h600q24 0 42 18t18 42v210q0 24-18 42t-42 18H180Zm0 390q-24 0-42-18t-18-42v-210q0-24 18-42t42-18h600q24 0 42 18t18 42v210q0 24-18 42t-42 18H180Zm0-60h600v-210H180v210Z"/>
 </g>
 </svg>

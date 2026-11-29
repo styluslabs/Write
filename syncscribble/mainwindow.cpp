@@ -1009,7 +1009,7 @@ void MainWindow::setupActions()
   actionInsert_Image = createAction("actionInsert_Image",
       "Insert Image...", ":/icons/ic_menu_add_pic.svg", "", SLOT(insertImage()));
   actionInsert_Latest_Image = createAction("actionInsert_Latest_Image",
-      "Insert Latest Image", ":/icons/ic_menu_add_pic.svg", "", SLOT(insertLatestImage()));
+      "Insert Latest Image", ":/icons/ic_menu_latest_pic.svg", "", SLOT(insertLatestImage()));
   // insert pages from another document
   actionInsertDocument = createAction("actionInsertDocument", "Insert Document...", "", "", SLOT(insertDocument()));
   actionShow_Clippings = createAction("actionShow_Clippings",

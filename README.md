@@ -28,3 +28,8 @@ To build executable `syncscribble/Release/Write`:
 ## Contributing ##
 
 Contributions are welcome, but please open an issue or discussion before starting on major changes.
+
+
+## Icons ##
+
+Toolbar and menu icons are [Material Symbols](https://github.com/google/material-design-icons) (Rounded) by Google, licensed under the Apache License 2.0; see `scribbleres/icons/LICENSE-material-symbols.txt`.
