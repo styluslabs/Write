@@ -975,6 +975,25 @@ static const char* icons__ic_scroll_handle_svg = R"~~~~(<?xml version="1.0" enco
 </svg>
 )~~~~";
 
+static const char* icons__notes_icon_svg = R"~~~~(<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="notes-bg" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#14B8A6"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="100" height="100" rx="24" fill="url(#notes-bg)"/>
+  <g transform="translate(54 54) scale(1.18) translate(-54 -54)">
+    <path d="M30 78 C45 70 55 86 78 76" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="4" stroke-linecap="round"/>
+    <g transform="rotate(45 54 54)" fill="#FFFFFF">
+      <path fill-rule="evenodd" d="M54 82 L40 60 C37.5 56 38 51 41.5 48.5 L46 45 L46 34 L62 34 L62 45 L66.5 48.5 C70 51 70.5 56 68 60 Z M54 52.5 A3.5 3.5 0 1 0 54 59.5 A3.5 3.5 0 1 0 54 52.5 Z M53.2 59 L54.8 59 L54.8 79 L53.2 79 Z"/>
+      <path d="M47 26 H61 A2 2 0 0 1 63 28 V32 H45 V28 A2 2 0 0 1 47 26 Z"/>
+    </g>
+  </g>
+</svg>
+)~~~~";
+
 static const char* icons__write_icon_flat_svg = R"~~~~(<?xml version="1.0" encoding="UTF-8"?>
 <svg width="228" height="228" version="1.0" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 228 228">
  <defs>
@@ -1087,6 +1106,7 @@ static void LOAD_RES_FN() { addStringResources({
   {"icons/ic_menu_undo.svg", icons__ic_menu_undo_svg},
   {"icons/ic_menu_zoom.svg", icons__ic_menu_zoom_svg},
   {"icons/ic_scroll_handle.svg", icons__ic_scroll_handle_svg},
+  {"icons/notes_icon.svg", icons__notes_icon_svg},
   {"icons/write_icon_flat.svg", icons__write_icon_flat_svg}
 }); }
 #undef LOAD_RES_FN

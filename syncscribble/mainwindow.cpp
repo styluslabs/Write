@@ -589,7 +589,7 @@ ScribbleWidget* MainWindow::createScribbleAreaWidget(Widget* container, Scribble
 // see Qt version of this method for theme colors
 void MainWindow::setupTheme()
 {
-  appIcon = SvgGui::useFile(":/icons/write_icon_flat.svg");
+  appIcon = SvgGui::useFile(":/icons/notes_icon.svg");
   orientationChanged();
 }
 
