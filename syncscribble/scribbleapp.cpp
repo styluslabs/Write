@@ -1250,8 +1250,13 @@ void ScribbleApp::penChanged(int changed)
   }
   else if(changed == PenToolbar::YIELD_FOCUS)
     gui->setFocused(activeArea()->widget);
-  else if(penToolbar->mode == PenToolbar::PEN_MODE || changed == PenToolbar::PEN_CHANGED)
+  else if(penToolbar->mode == PenToolbar::PEN_MODE || changed == PenToolbar::PEN_CHANGED) {
     setPen(pen);
+    if(activePinnedPen() >= 0) {
+      penConfig()->savePen(currPen, currPenIndex);
+      win->refreshPens(activeDoc());
+    }
+  }
   else if(penToolbar->mode == PenToolbar::BOOKMARK_MODE)
     bookmarkColor = pen.color;
   else if(penToolbar->mode == PenToolbar::SELECTION_MODE) {
