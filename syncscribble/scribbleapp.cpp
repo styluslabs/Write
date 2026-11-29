@@ -1270,6 +1270,7 @@ void ScribbleApp::setPen(const ScribblePen& pen)
   // must manually dirty buttons using icon since icon is not part of GUI doc (it's <use>d)
   for(Button* btn : win->actionDraw->buttons)
     btn->node->setDirty(SvgNode::PIXELS_DIRTY);
+  win->updatePinnedPenChecks();
 }
 
 void ScribbleApp::updatePenToolbar()
@@ -1293,6 +1294,17 @@ void ScribbleApp::penSelected(int penindex)
     if(cfg->Bool("applyPenToSel"))
       activeArea()->setStrokeProperties(StrokeProperties(pen->color, pen->width));  // no-op if no sel
   }
+}
+
+void ScribbleApp::pinnedPenSelected(int pinindex)
+{
+  if(pinindex < 0 || pinindex >= int(cfg->pinnedPens.size()))
+    return;
+  ScribblePen pen = cfg->pinnedPens[pinindex];
+  setPen(pen);
+  setMode(MODE_STROKE);
+  if(cfg->Bool("applyPenToSel"))
+    activeArea()->setStrokeProperties(StrokeProperties(pen.color, pen.width));
 }
 
 /// painting and commands ///

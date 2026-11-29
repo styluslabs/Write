@@ -86,6 +86,7 @@ public:
   void hideClippings();
   void insertDocument();
   void penSelected(int penindex);
+  void pinnedPenSelected(int pinindex);
   void closeDocs(const FSPath& path);
   void maybeQuit();
   // android callbacks

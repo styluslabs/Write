@@ -212,7 +212,78 @@ void MainWindow::refreshPens(ScribbleDoc* doc)
       s += fstring("\nDash: %.3g %.3g", pen->dash, pen->gap);
 
     tooltip->setText(s.c_str());
+    const auto& pins = ScribbleApp::cfg->pinnedPens;
+    Widget* pinBadge = previewbtn->selectFirst(".pin-badge");
+    if(pinBadge)
+      pinBadge->setVisible(std::find(pins.begin(), pins.end(), *pen) != pins.end());
   }
+  refreshPinnedPens();
+}
+
+static ScribblePen pinnedSwatchPen(ScribblePen pen)
+{
+  pen.width = std::min(std::max(Dim(2.2*std::sqrt(pen.width)), Dim(2)), Dim(13));
+  return pen;
+}
+
+void MainWindow::refreshPinnedPens()
+{
+  if(!pinnedPensBar)
+    return;
+  gui()->deleteContents(pinnedPensBar, ".pinned-pen");
+  const auto& pins = ScribbleApp::cfg->pinnedPens;
+  for(size_t ii = 0; ii < pins.size(); ++ii) {
+    Button* btn = createToolbutton(NULL, "");
+    btn->node->addClass("pinned-pen");
+    Widget* icon = btn->selectFirst(".icon");
+    icon->setVisible(false);
+    PenPreview* swatch = new PenPreview;
+    swatch->mBounds = Rect::wh(36, 36);
+    swatch->setPen(pinnedSwatchPen(pins[ii]));
+    icon->parent()->addWidget(swatch);
+    btn->onClicked = [this, ii](){ app->pinnedPenSelected(int(ii)); };
+    setupTooltip(btn, _("Pinned pen\nLong-press it in the pen menu to unpin"));
+    pinnedPensBar->addWidget(btn);
+  }
+  updatePinnedPenChecks();
+}
+
+void MainWindow::updatePinnedPenChecks()
+{
+  if(!pinnedPensBar || !app->scribbleMode)
+    return;
+  bool drawing = app->scribbleMode->getMode() == MODE_STROKE;
+  const auto& pins = ScribbleApp::cfg->pinnedPens;
+  bool pinnedActive = false;
+  size_t ii = 0;
+  for(Widget* w : pinnedPensBar->select(".pinned-pen")) {
+    bool active = drawing && ii < pins.size() && pins[ii] == *app->getPen();
+    static_cast<Button*>(w)->setChecked(active);
+    pinnedActive = pinnedActive || active;
+    ++ii;
+  }
+  if(drawing)
+    actionDraw->setChecked(!pinnedActive);
+}
+
+void MainWindow::togglePinnedPen(int penindex)
+{
+  ScribbleDoc* doc = app->activeDoc();
+  const ScribblePen* pen = doc ? doc->cfg->getPen(penindex) : ScribbleApp::cfg->getPen(penindex);
+  if(!pen)
+    return;
+  auto& pins = ScribbleApp::cfg->pinnedPens;
+  auto it = std::find(pins.begin(), pins.end(), *pen);
+  if(it != pins.end())
+    pins.erase(it);
+  else if(pins.size() >= ScribbleConfig::MAX_PINNED_PENS) {
+    ScribbleApp::messageBox(ScribbleApp::Info, _("Pinned Pens"),
+        _("Up to 3 pens can be pinned. Long-press a pinned pen in this menu to unpin it first."));
+    return;
+  }
+  else
+    pins.push_back(*pen);
+  refreshPens(doc);
 }
 
 // ideally, we'd avoid a full UI update on stroke finished, but lots of things can change, so let's just make
@@ -331,6 +402,7 @@ void MainWindow::updateMode()
   }
   // update pen toolbar
   app->updatePenToolbar();  //penToolbar->setPen(app->getPen());
+  updatePinnedPenChecks();
 }
 
 void MainWindow::toggleBookmarks()
@@ -779,6 +851,14 @@ void MainWindow::createToolBars()
       tb->addWidget(undoRedoBtn);
       addTBWidget(undoRedoBtn, 2);
     }
+    else if(tbcfg[jj] == "pinnedPens") {
+      pinnedPensBar = new Widget(new SvgG());
+      pinnedPensBar->node->setAttribute("layout", "flex");
+      pinnedPensBar->node->setAttribute("flex-direction", vertToolbar ? "column" : "row");
+      tb->addWidget(pinnedPensBar);
+      addTBWidget(pinnedPensBar, 1);
+      refreshPinnedPens();
+    }
     else if(tbcfg[jj] == "seltools") {
       if(!ScribbleApp::cfg->Bool("popupToolbar")) {
         addTBWidget(tb->addAction(actionCut), actionCut->priority);
@@ -1160,8 +1240,28 @@ void MainWindow::setupActions()
     PenPreview* penpreview = new PenPreview;  //((int)ii);
     Button* previewbtn = createMenuItem(penpreview);
     penpreview->node->setAttribute("box-anchor", "fill");
-    penpreview->setMargins(1, 5);
-    previewbtn->onClicked = SLOT(penSelected((int)ii));
+    penpreview->setMargins(1, 34, 1, 5);
+    previewbtn->onClicked = [this, ii](){
+      if(pinToggledByLongPress)
+        pinToggledByLongPress = false;
+      else
+        app->penSelected(int(ii));
+    };
+    previewbtn->addHandler([this, ii](SvgGui*, SDL_Event* event){
+      if(event->type == SDL_FINGERDOWN)
+        pinToggledByLongPress = false;
+      if(event->type != SvgGui::LONG_PRESS || event->tfinger.touchId != SvgGui::LONGPRESSID)
+        return false;
+      pinToggledByLongPress = true;
+      togglePinnedPen(int(ii));
+      return true;
+    });
+    Widget* pinBadge = new Widget(new SvgUse(Rect::wh(22, 22), "", SvgGui::useFile(":/icons/ic_menu_pin.svg")));
+    pinBadge->node->addClass("pin-badge");
+    pinBadge->node->setAttribute("box-anchor", "right");
+    pinBadge->setMargins(0, 6);
+    pinBadge->setVisible(false);
+    previewbtn->selectFirst(".menuitem-container")->addWidget(pinBadge);
     penpreview->node->addClass("pen-preview");
     penPreviews.push_back(previewbtn);
     setupTooltip(previewbtn, "");

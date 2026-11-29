@@ -27,6 +27,9 @@ public:
   void refreshUI(ScribbleDoc* doc, int reason);
   void orientationChanged();
   void refreshPens(ScribbleDoc* doc);
+  void refreshPinnedPens();
+  void updatePinnedPenChecks();
+  void togglePinnedPen(int penindex);
   bool oneTimeTip(const char* id, Point pos = {}, const char* message = NULL);
 
   void togglePenToolbar();
@@ -146,6 +149,8 @@ public:
   std::string titleStr;
   std::vector<Widget*> penPreviews;
   ScribbleDoc* penDoc = NULL;
+  Widget* pinnedPensBar = NULL;
+  bool pinToggledByLongPress = false;
 
   const SvgNode* appIcon;
   const SvgNode* drawIcon;

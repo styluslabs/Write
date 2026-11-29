@@ -62,4 +62,6 @@ public:
   // pens
   std::list<ScribblePen> pens;
   typedef std::list<ScribblePen>::iterator penIterator;
+  std::vector<ScribblePen> pinnedPens;
+  static constexpr size_t MAX_PINNED_PENS = 3;
 };

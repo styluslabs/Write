@@ -248,7 +248,7 @@ void ScribbleConfig::init()
   // this is really the small screen setup - iPad, e.g., should be same as desktop except save btn
   //cfgS["toolBars"] = "docTitle,stretch,tools,undoRedoBtn,"
   //    "actionSelection_Menu,actionShow_Bookmarks,actionShow_Clippings,actionSplitView,actionOverflow_Menu";
-  cfgS["toolBars2"] = "docTitle,stretch,tools,separator,undoRedoBtn,separator,seltools,actionInsert_Latest_Image,"
+  cfgS["toolBars2"] = "docTitle,stretch,tools,pinnedPens,separator,undoRedoBtn,separator,seltools,actionInsert_Latest_Image,"
     "separator,actionShow_Bookmarks,actionShow_Clippings,actionSplitView,separator,actionOverflow_Menu";
 #else
   // appropriate for Surface Pro portrait display
@@ -300,15 +300,40 @@ bool ScribbleConfig::loadConfigFile(const char* cfgfile)
     return false;
 }
 
+static ScribblePen penFromXml(const pugi::xml_node& node)
+{
+  return ScribblePen(node.attribute("color").as_uint(), node.attribute("width").as_float(),
+      node.attribute("flags").as_uint(), node.attribute("wRatio").as_float(1.0),
+      node.attribute("pressure").as_float(), node.attribute("speed").as_float(),
+      node.attribute("direction").as_float(), node.attribute("dash").as_float(),
+      node.attribute("gap").as_float());
+}
+
+static void penToXml(pugi::xml_node node, const ScribblePen& pen)
+{
+  node.append_attribute("color").set_value(pen.color.color);
+  node.append_attribute("width").set_value(float(pen.width));  // float reduces number of excess digits
+  node.append_attribute("wRatio").set_value(float(pen.wRatio));
+  node.append_attribute("pressure").set_value(float(pen.prParam));
+  node.append_attribute("speed").set_value(float(pen.spdMax));
+  node.append_attribute("direction").set_value(float(pen.dirAngle));
+  node.append_attribute("dash").set_value(float(pen.dash));
+  node.append_attribute("gap").set_value(float(pen.gap));
+  node.append_attribute("flags").set_value(pen.flags);
+}
+
 bool ScribbleConfig::loadConfig(const pugi::xml_node& cfgroot)
 {
+  bool loadedPinnedPens = false;
   for(pugi::xml_node pref = cfgroot.first_child(); pref; pref = pref.next_sibling()) {
-    if(strcmp(pref.name(), "pen") == 0) {
-      pens.push_back(ScribblePen(pref.attribute("color").as_uint(), pref.attribute("width").as_float(),
-          pref.attribute("flags").as_uint(), pref.attribute("wRatio").as_float(1.0),
-          pref.attribute("pressure").as_float(), pref.attribute("speed").as_float(),
-          pref.attribute("direction").as_float(), pref.attribute("dash").as_float(),
-          pref.attribute("gap").as_float()));
+    if(strcmp(pref.name(), "pinnedpen") == 0) {
+      if(!loadedPinnedPens)
+        pinnedPens.clear();
+      loadedPinnedPens = true;
+      pinnedPens.push_back(penFromXml(pref));
+    }
+    else if(strcmp(pref.name(), "pen") == 0) {
+      pens.push_back(penFromXml(pref));
       if(std::isnan(pref.attribute("wRatio").as_float(NAN))) {  // legacy pen
         auto& pen = pens.back();
         if(pen.prParam > 0)
@@ -384,18 +409,10 @@ void ScribbleConfig::saveConfig(pugi::xml_node cfgroot, bool skipdefaults)
     }
   }
   // pens
-  for(penIterator ii = pens.begin(); ii != pens.end(); ii++) {
-    node = cfgroot.append_child("pen");
-    node.append_attribute("color").set_value(ii->color.color);
-    node.append_attribute("width").set_value(float(ii->width));  // float reduces number of excess digits
-    node.append_attribute("wRatio").set_value(float(ii->wRatio));
-    node.append_attribute("pressure").set_value(float(ii->prParam));
-    node.append_attribute("speed").set_value(float(ii->spdMax));
-    node.append_attribute("direction").set_value(float(ii->dirAngle));
-    node.append_attribute("dash").set_value(float(ii->dash));
-    node.append_attribute("gap").set_value(float(ii->gap));
-    node.append_attribute("flags").set_value(ii->flags);
-  }
+  for(penIterator ii = pens.begin(); ii != pens.end(); ii++)
+    penToXml(cfgroot.append_child("pen"), *ii);
+  for(const ScribblePen& pen : pinnedPens)
+    penToXml(cfgroot.append_child("pinnedpen"), pen);
   if(df)
     delete df;
 }
