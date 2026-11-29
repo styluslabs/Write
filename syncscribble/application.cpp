@@ -288,8 +288,19 @@ int SDL_main(int argc, char* argv[])
 #if PLATFORM_LINUX
   SDL_SetHint(SDL_HINT_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR, "0");  // play nice with other apps
 #elif PLATFORM_ANDROID
-  if(AndroidHelper::doAction(A_GPU_BLACKLIST))  // try to catch some bad GPUs before even trying GL
+  std::string gpuTrialMarker = FSPath(AndroidHelper::appStorageDir(), ".gpu_trial").c_str();
+  if(FSPath(gpuTrialMarker).exists()) {
+    PLATFORM_LOG("Previous forced GPU start did not draw a frame; using software renderer\n");
     ScribbleApp::cfg->set("glRender", 0);
+    removeFile(gpuTrialMarker);
+  }
+  else if(ScribbleApp::cfg->Int("glRender") < 2 && AndroidHelper::doAction(A_GPU_BLACKLIST))  // try to catch some bad GPUs before even trying GL
+    ScribbleApp::cfg->set("glRender", 0);
+  else if(ScribbleApp::cfg->Int("glRender") > 1) {
+    FILE* marker = fopen(gpuTrialMarker.c_str(), "w");
+    if(marker)
+      fclose(marker);
+  }
 #endif
 
   bool sRGB = ScribbleApp::cfg->Bool("sRGB");
@@ -629,6 +640,13 @@ void Application::layoutAndDrawGL()
   TRACE(SDL_GL_SwapWindow(sdlWindow));
   TRACE_FLUSH();
 
+#if PLATFORM_ANDROID
+  static bool drewFirstFrame = false;
+  if(!drewFirstFrame) {
+    drewFirstFrame = true;
+    removeFile(FSPath(AndroidHelper::appStorageDir(), ".gpu_trial").c_str());
+  }
+#endif
   // workaround for bug on Android ... due to SDL threading? only on some devices? WTF!?!
   //  note that SDL surfaceChanged() reports RGB_565 (default for non-GL), but GL surface is always RGBA_8888
 #if PLATFORM_ANDROID
