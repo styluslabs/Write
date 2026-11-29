@@ -13,6 +13,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -461,29 +462,70 @@ public class MainActivity extends SDLActivity implements View.OnTouchListener, V
     startActivityForResult(chooserIntent, ID_GETIMG);
   }
 
+  private static final int MAX_IMAGE_DIM = 2560;
+  private static final int MAX_DECODE_ATTEMPTS = 4;
+
+  private void showToast(final String msg)
+  {
+    runOnUiThread(new Runnable() {
+      public void run() { Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show(); }
+    });
+  }
+
+  private static Bitmap fitImage(Bitmap bmp)
+  {
+    int maxdim = Math.max(bmp.getWidth(), bmp.getHeight());
+    if(maxdim <= MAX_IMAGE_DIM)
+      return bmp;
+    float scale = MAX_IMAGE_DIM/(float)maxdim;
+    Matrix m = new Matrix();
+    m.setScale(scale, scale);
+    Bitmap out = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
+    if(out != bmp)
+      bmp.recycle();
+    return out;
+  }
+
+  private Bitmap decodeImage(ImageInputStreamFactory streamfactory, BitmapFactory.Options opt) throws IOException
+  {
+    opt.inJustDecodeBounds = true;
+    try(InputStream in = streamfactory.getStream()) {
+      BitmapFactory.decodeStream(in, null, opt);
+    }
+    if(opt.outWidth <= 0 || opt.outHeight <= 0)
+      return null;
+    int maxdim = Math.max(opt.outWidth, opt.outHeight);
+    opt.inJustDecodeBounds = false;
+    opt.inPreferredConfig = Bitmap.Config.ARGB_8888;
+    opt.inSampleSize = 1;
+    while(maxdim/(2*opt.inSampleSize) >= MAX_IMAGE_DIM)
+      opt.inSampleSize *= 2;
+    for(int attempt = 0; attempt < MAX_DECODE_ATTEMPTS; ++attempt, opt.inSampleSize *= 2) {
+      try(InputStream in = streamfactory.getStream()) {
+        Bitmap bmp = BitmapFactory.decodeStream(in, null, opt);
+        return bmp != null ? fitImage(bmp) : null;
+      }
+      catch(OutOfMemoryError e) {}
+    }
+    return null;
+  }
+
   private boolean doInsertImage(ImageInputStreamFactory streamfactory, boolean fromintent)
   {
     BitmapFactory.Options opt = new BitmapFactory.Options();
-    opt.inPreferredConfig = Bitmap.Config.ARGB_8888;
-    opt.inSampleSize = 1;
     Bitmap img = null;
-    do {
-      try {
-        img = BitmapFactory.decodeStream(streamfactory.getStream(), null, opt);
-      }
-      catch(OutOfMemoryError e) {}
-      catch(Exception e) {
-        Log.v("doInsertImage", "Exception decoding image: ", e);
-        break;
-      }
-      opt.inSampleSize *= 2;
-    } while(img == null && opt.inSampleSize <= 16);
-    if(img != null && img.getWidth() > 0 && img.getHeight() > 0)
-      jniInsertImage(img, opt.outMimeType, fromintent);
-    else {
-      Toast.makeText(this, "Error opening image", Toast.LENGTH_SHORT).show();
+    try {
+      img = decodeImage(streamfactory, opt);
+    }
+    catch(Exception e) {
+      Log.v("doInsertImage", "Exception decoding image: ", e);
+    }
+    if(img == null || img.getWidth() <= 0 || img.getHeight() <= 0) {
+      showToast("Error opening image");
       return false;
     }
+    jniInsertImage(img, opt.outMimeType != null ? opt.outMimeType : "image/png", fromintent);
+    img.recycle();
     return true;
   }
 
