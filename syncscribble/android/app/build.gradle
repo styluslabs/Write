@@ -43,7 +43,6 @@ android {
             signingConfig signingConfigs.debug
             minifyEnabled false
             applicationIdSuffix '.dev'
-            versionNameSuffix '-dev'
             ndk {
                 abiFilters 'armeabi-v7a'
             }
