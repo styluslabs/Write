@@ -632,16 +632,18 @@ Selector::~Selector()
 // PathSelector class
 
 // no reason not to have reasonable behavior for all structure nodes
-static bool isNearPoint(Point p, Dim radius, SvgNode* node)
+static bool isNearPoint(Point p, Dim radius, SvgNode* node, bool imageInterior)
 {
   if(!node->bounds().pad(radius).contains(p))
     return false;
   if(node->asContainerNode()) {
     for(SvgNode* child : node->asContainerNode()->children())
-      if(isNearPoint(p, radius, child))
+      if(isNearPoint(p, radius, child, imageInterior))
         return true;
     return false;
   }
+  if(node->type() == SvgNode::IMAGE && imageInterior)
+    return true;
   if(node->type() == SvgNode::IMAGE) {  //&& !Element::ERASE_IMAGES)
     Rect bbox = node->bounds();
     return std::abs(p.x - bbox.left) < radius || std::abs(p.x - bbox.right) < radius
@@ -658,7 +660,7 @@ static bool isNearPoint(Point p, Dim radius, SvgNode* node)
 
 bool PathSelector::selectHit(Element* s)
 {
-  return isNearPoint(selPos, selRadius, s->node);
+  return isNearPoint(selPos, selRadius, s->node, hitImageInterior);
 }
 
 void PathSelector::selectPath(Point p, Dim radius)

@@ -133,7 +133,7 @@ protected:
 class PathSelector : public Selector
 {
 public:
-  PathSelector(Selection* _sel) : Selector(_sel) {}
+  PathSelector(Selection* _sel, bool imageInterior = false) : Selector(_sel), hitImageInterior(imageInterior) {}
 
   void selectPath(Point p, Dim radius);
   bool selectHit(Element* s) override;
@@ -145,6 +145,7 @@ private:
 
   Point selPos = Point(NaN, NaN);
   Dim selRadius;
+  bool hitImageInterior;
 };
 
 class RectSelector : public Selector

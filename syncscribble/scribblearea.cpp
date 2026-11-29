@@ -1569,7 +1569,7 @@ void ScribbleArea::doPressEvent(const InputEvent& event)
   case MODE_SELECTPATH:
     currSelection = new Selection(currPage);
     currSelection->selMode = Selection::SELMODE_UNION;
-    pathSelector = new PathSelector(currSelection);
+    pathSelector = new PathSelector(currSelection, true);
     pathSelector->selectPath(pos, PATHSELECT_RADIUS/mZoom);
     break;
   case MODE_CROPSEL:
