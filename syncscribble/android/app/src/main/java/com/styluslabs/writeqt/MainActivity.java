@@ -8,6 +8,9 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Method;
+import java.util.List;
+
+import org.xmlpull.v1.XmlPullParser;
 
 import android.content.Context;
 import android.content.Intent;
@@ -26,7 +29,10 @@ import android.view.WindowManager;
 import android.view.KeyEvent;
 import android.view.Surface;
 import android.graphics.Point;
+import android.content.pm.ProviderInfo;
 import android.content.pm.ResolveInfo;
+import android.content.res.XmlResourceParser;
+import android.text.TextUtils;
 import android.media.AudioManager;
 import android.widget.Toast;
 import android.util.Log;
@@ -572,6 +578,61 @@ public class MainActivity extends SDLActivity implements View.OnTouchListener, V
     }
   }
 
+  private File sharedStorageFileForUri(Uri uri)
+  {
+    List<String> segments = uri.getPathSegments();
+    if(uri.getAuthority() == null || segments.size() < 2)
+      return null;
+    try {
+      PackageManager pm = getPackageManager();
+      ProviderInfo info = pm.resolveContentProvider(uri.getAuthority(), PackageManager.GET_META_DATA);
+      int pathsres = info != null && info.metaData != null ?
+          info.metaData.getInt("android.support.FILE_PROVIDER_PATHS", 0) : 0;
+      if(pathsres == 0)
+        return null;
+      File storage = Environment.getExternalStorageDirectory();
+      File appstorage = new File(storage, "Android/data/" + info.packageName);
+      XmlResourceParser xml = pm.getResourcesForApplication(info.applicationInfo).getXml(pathsres);
+      for(int ev = xml.next(); ev != XmlPullParser.END_DOCUMENT; ev = xml.next()) {
+        if(ev != XmlPullParser.START_TAG || !segments.get(0).equals(xml.getAttributeValue(null, "name")))
+          continue;
+        String tag = xml.getName();
+        File base = "external-path".equals(tag) ? storage
+            : "external-files-path".equals(tag) ? new File(appstorage, "files")
+            : "external-cache-path".equals(tag) ? new File(appstorage, "cache") : null;
+        if(base == null)
+          return null;
+        String subdir = xml.getAttributeValue(null, "path");
+        File root = (subdir != null ? new File(base, subdir) : base).getCanonicalFile();
+        File file = new File(root, TextUtils.join("/", segments.subList(1, segments.size()))).getCanonicalFile();
+        return file.getPath().startsWith(root.getPath() + "/") && file.canRead() ? file : null;
+      }
+    }
+    catch(Exception e) {
+      Log.v("pasteClipboardImage", "Cannot resolve " + uri, e);
+    }
+    return null;
+  }
+
+  private ImageInputStreamFactory clipboardImageStreams(final Uri uri)
+  {
+    try {
+      getContentResolver().openInputStream(uri).close();
+    }
+    catch(SecurityException e) {
+      final File file = "content".equals(uri.getScheme()) ? sharedStorageFileForUri(uri) : null;
+      if(file == null)
+        return null;
+      return new ImageInputStreamFactory() {
+        public InputStream getStream() throws FileNotFoundException { return new FileInputStream(file); }
+      };
+    }
+    catch(Exception e) {}
+    return new ImageInputStreamFactory() {
+      public InputStream getStream() throws FileNotFoundException { return getContentResolver().openInputStream(uri); }
+    };
+  }
+
   public boolean pasteClipboardImage()
   {
     ClipData clip = clipboardManager() != null ? mClipboardMgr.getPrimaryClip() : null;
@@ -580,11 +641,11 @@ public class MainActivity extends SDLActivity implements View.OnTouchListener, V
     for(int ii = 0; ii < clip.getItemCount(); ++ii) {
       final Uri uri = clip.getItemAt(ii).getUri();
       if(uri != null && isImageUri(uri, clip.getDescription())) {
-        doInsertImage(new ImageInputStreamFactory() {
-          public InputStream getStream() throws FileNotFoundException {
-            return getContentResolver().openInputStream(uri);
-          }
-        }, false);
+        ImageInputStreamFactory streams = clipboardImageStreams(uri);
+        if(streams != null)
+          doInsertImage(streams, false);
+        else
+          showToast("The app that copied this image doesn't let other apps read it. Use Share instead.");
         return true;
       }
     }
