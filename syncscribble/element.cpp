@@ -146,7 +146,9 @@ bool Element::setProperties(const StrokeProperties& props)
   return applyProperties(props, node);
 }
 
-static bool erasePenPoints(std::vector<PenPoint>& in, const std::vector<Point>& clip)
+// interpRungs: for flat pen, rung at intersection is interpolated from adjacent rungs, so its ends lie on the
+//  outline and the quads on either side have the same orientation as the quad they replace
+static bool erasePenPoints(std::vector<PenPoint>& in, const std::vector<Point>& clip, bool interpRungs)
 {
   //SCRIBBLE_LOG("\n\nStart erase\n");
   //std::vector<PenPoint> in = subject;
@@ -163,7 +165,8 @@ static bool erasePenPoints(std::vector<PenPoint>& in, const std::vector<Point>& 
         if(!x.isNaN()) {
           auto dir = cross(clip[cp2] - clip[cp1], in[ii].p - in[ii-1].p) > 0 ? PenPoint::Entering : PenPoint::Leaving;
           Dim t = (x - in[ii-1].p).dist() / (in[ii].p - in[ii-1].p).dist();
-          Point dr = (t*in[ii].dr.dist() + (1-t)*in[ii-1].dr.dist()) * normal(in[ii].p - in[ii-1].p);
+          Point dr = interpRungs ? t*in[ii].dr + (1-t)*in[ii-1].dr
+              : (t*in[ii].dr.dist() + (1-t)*in[ii-1].dr.dist()) * normal(in[ii].p - in[ii-1].p);
           out.emplace_back(x, dr, (Path2D::LineTo | dir));
         }
       }
@@ -216,11 +219,11 @@ void Element::fromPenPoints(const std::vector<PenPoint>& pts)
     path.reserve(2*pts.size());
     for(size_t ii = 0; ii < pts.size();) {
       size_t ii0 = ii;
-      path.moveTo(pts[ii].p + pts[ii].dr/2);
+      path.moveTo(pts[ii].side1());
       for(++ii; ii < pts.size() && !pts[ii].moveTo(); ++ii)
-        path.lineTo(pts[ii].p + pts[ii].dr/2);
+        path.lineTo(pts[ii].side1());
       for(size_t jj = ii; jj-- > ii0;)
-        path.lineTo(pts[jj].p - pts[jj].dr/2);
+        path.lineTo(pts[jj].side2());
     }
 
     //int m = 0;
@@ -270,10 +273,25 @@ std::vector<PenPoint> Element::toPenPoints()
 
   if(node->hasClass(FLAT_PEN_CLASS) || node->hasClass("write-fstroke")) {
     pts.reserve(path.size()/2);
+    int n = path.size()/2;
+    auto center = [&](int ii) { return (path.point(ii) + path.point(path.size() - 1 - ii))/2; };
     for(int ii = 0, jj = path.size() - 1; ii < jj; ++ii, --jj) {
-      Point p = (path.point(ii) + path.point(jj))/2;
-      Point dr = path.point(ii) - path.point(jj);
-      pts.emplace_back(p, dr, ii == 0 ? Path2D::MoveTo : Path2D::LineTo);
+      Point a = path.point(ii), b = path.point(jj);
+      // pivot rung (FilledStrokeBuilder::addPoint): one end is at the center of both adjacent rungs; keep
+      //  pivot as p so it stays at the center of adjacent rungs when pen points are transformed
+      if(ii > 0 && ii < n - 1) {
+        Point c0 = center(ii - 1), c1 = center(ii + 1);
+        Dim tol = 0.005;  // saved coords have 3 decimal places
+        if(a.dist(c0) < tol && a.dist(c1) < tol && b.dist(c0) >= tol) {
+          pts.emplace_back(a, b - a, Path2D::LineTo | PenPoint::Pivot1);
+          continue;
+        }
+        if(b.dist(c0) < tol && b.dist(c1) < tol && a.dist(c0) >= tol) {
+          pts.emplace_back(b, a - b, Path2D::LineTo | PenPoint::Pivot2);
+          continue;
+        }
+      }
+      pts.emplace_back((a + b)/2, a - b, ii == 0 ? Path2D::MoveTo : Path2D::LineTo);
     }
   }
   else if(node->hasClass(ROUND_PEN_CLASS)) {
@@ -344,7 +362,7 @@ bool Element::freeErase(const Point& prevpos, const Point& pos, Dim radius)
     if(penPoints.empty())
       penPoints = toPenPoints();
     if(!penPoints.empty())
-      touched = erasePenPoints(penPoints, eraser.points);
+      touched = erasePenPoints(penPoints, eraser.points, node->hasClass(FLAT_PEN_CLASS));
     if(touched) {
       fromPenPoints(penPoints);
       // for wide stroke, dirty area may be larger than eraser bbox, so we just have to dirty whole stroke
@@ -554,6 +572,12 @@ void Element::applyTransform(const ScribbleTransform& tf)
           p.dr.x = -p.dr.x;
         if(tf.xscale() < 0)
           p.dr.y = -p.dr.y;
+        // the above swaps sides of a rung for a reflection (one negative scale), so pivot (p) must switch sides
+        //  and dr (vector from pivot to other end) must be the reflection of the original dr
+        if((p.cmd & (PenPoint::Pivot1 | PenPoint::Pivot2)) && (tf.xscale() < 0) != (tf.yscale() < 0)) {
+          p.cmd ^= (PenPoint::Pivot1 | PenPoint::Pivot2);
+          p.dr = -p.dr;
+        }
       }
       if(!penPoints.empty())
         fromPenPoints(penPoints);

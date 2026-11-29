@@ -280,6 +280,8 @@ void FilledStrokeBuilder::addPoint(const StrokePoint& pt)
     w2 = std::max(w2, w1 - 2*pt2.dist(pt1));  // std::min(w1, 2*w1 - 2*pt2.dist(pt1))
   points.push_back(pt2);
   widths.push_back(w2);
+  // no rungs yet; segment starting at a repeated point is the same as segment starting at previous point
+  flatJoins.push_back(flatJoins.empty() ? FlatJoin{0, 0, 0} : FlatJoin{0, flatJoins.back().used1, flatJoins.back().used2});
 
   // nothing to do if same as prev point(this can happen with, e.g., line drawing mode), but note that we
   //  still save point since caller may subsequently call removePoint (again, e.g., line drawing mode).
@@ -311,12 +313,7 @@ void FilledStrokeBuilder::addPoint(const StrokePoint& pt)
 
   // style == Flat (Miter)
   if(points.size() == 1) {
-    // create initial point in case no further points are added (discarded otherwise)
-    stroke->moveTo(pt.x - w2/2, pt.y - w2/2);
-    stroke->lineTo(pt.x - w2/2, pt.y + w2/2);
-    stroke->lineTo(pt.x + w2/2, pt.y + w2/2);
-    stroke->lineTo(pt.x + w2/2, pt.y - w2/2);  // note unclosed like longer flat paths
-    dirty.rectUnion(stroke->controlPointRect());
+    assembleFlatStroke();  // square for single point
     return;
   }
 
@@ -339,6 +336,16 @@ void FilledStrokeBuilder::addPoint(const StrokePoint& pt)
   Dim extrude_denom = 1 + dot(n01, n12);
   Point extrude = extrude_denom < 1E-6 ? hw*n01 : hw*(n01 + n12)/extrude_denom;
 
+  // The stroke is filled w/ nonzero rule and its outline is a ladder of rungs (path1[i], path2[i]), so the fill
+  //  is the union of the quads between consecutive rungs only if every quad has the same orientation - a quad
+  //  whose rungs cross, or whose rails run backwards, contributes opposite winding, i.e. a hole (or a spike)
+  //  wherever neighboring quads don't cover it twice, which is typical for wide pens and closely spaced points.
+  //  So where a single miter rung or two rungs crossing at pt1 would do this, the join goes through pt1 instead:
+  //  rungs (outer01, inner01), (outer middle, pt1), (outer12, inner12) - pt1 is on the first and last rungs, so
+  //  the two quads in between are triangles of the correct orientation.
+  FlatJoin& prevJoin = flatJoins[flatJoins.size() - 2];
+  FlatJoin& join = flatJoins.back();
+  int nrungs0 = path1.size();
   if(path1.size() == 0) {
     // shift point to give something like a square end cap
     hw = std::max(hw, w2/2 - pt2.dist(pt1));  // ensure minimum cap size
@@ -350,33 +357,60 @@ void FilledStrokeBuilder::addPoint(const StrokePoint& pt)
     // would like to do path1.moveTo(b); path1.lineTo(a), but this would break recovery of original input pts
     dirty.rectUnion(a).rectUnion(b);  //Intersect(Rect::corners(a, b));
     dirty.rectUnion(stroke->controlPointRect());  // include square drawn for first point
+    join.used1 = join.used2 = -hw;  // cap extends segment backwards
   }
-  else if(extrude_denom >= 1) {  // >= 90 deg bend - miter join
-    Point a = pt1 + extrude;
-    Point b = pt1 - extrude;
-    path1.lineTo(a);
-    path2.lineTo(b);
-    dirty.rectUnion(a).rectUnion(b);  //Intersect(Rect::corners(a, b));
-  }
-  else {  // <90 bend - connect flat endpoints for segments - no miter (not the same as miter limit)
-    //Dim over12 = pt1.dist(pt2 - hw*n12) - extrude.dist();
-    //Dim over01 = pt1.dist(pt0 - hw*n01) - extrude.dist();
+  else {
+    // inner side is path1 (+n side) if sign > 0
     Dim sign = cross(d01, d12) < 0 ? -1 : 1;
-    Path2D& outer = sign < 0 ? path1 : path2;
-    Path2D& inner = sign < 0 ? path2 : path1;
-    inner.lineTo(pt1 + sign*hw*n01);  // inner01
-    inner.lineTo(pt1 + sign*hw*n12);  // inner12
-    outer.lineTo(pt1 - sign*hw*n01);  // outer01
-    outer.lineTo(pt1 - sign*hw*n12);  // outer12
-    dirty.rectUnion(Rect::centerwh(pt1, w1, w1));
+    // for < 90 deg bend, miter point is used if it doesn't extend past the end of either adjacent segment (taking
+    //  into account the part of segment 01 used by the join at pt0); setback of miter point along each segment
+    //  is tan(bend/2)*hw on inner side (and -tan(bend/2)*hw on outer side)
+    //  (if pt0 == pt1, e.g. w/ line drawing mode, n01 is zero, so extrude = hw*n12: start of segment 12)
+    Dim len01 = d01.dist(), len12 = d12.dist();
+    Dim setback = len01 > 0 ? std::abs(dot(extrude, d01/len01)) : 0;
+    Dim usedInner = sign > 0 ? prevJoin.used1 : prevJoin.used2;
+    if(len01 == 0 || (extrude_denom >= 1 && usedInner + setback <= len01 && setback <= len12)) {  // miter join
+      addFlatRung(pt1 + extrude, pt1 - extrude);
+      join.used1 = sign*setback;
+      join.used2 = -sign*setback;
+    }
+    else {
+      // >= 90 deg bend: outer side is bevel; < 90 deg w/ miter extending past end of segment: outer side is miter
+      Point outerMid = extrude_denom >= 1 ? pt1 - sign*extrude : pt1 - sign*hw*(n01 + n12)/2;
+      addFlatRung(pt1 + hw*n01, pt1 - hw*n01);  // end of segment 01
+      addFlatRung(sign > 0 ? pt1 : outerMid, sign > 0 ? outerMid : pt1);
+      addFlatRung(pt1 + hw*n12, pt1 - hw*n12);  // start of segment 12
+      join.used1 = join.used2 = 0;
+    }
   }
+  join.nrungs = path1.size() - nrungs0;
   assembleFlatStroke();
+}
+
+void FilledStrokeBuilder::addFlatRung(const Point& p1, const Point& p2)
+{
+  path1.lineTo(p1);
+  path2.lineTo(p2);
+  dirty.rectUnion(p1).rectUnion(p2);
 }
 
 void FilledStrokeBuilder::assembleFlatStroke()
 {
-  if(points.size() < 2)
+  if(points.empty())
     return;
+  if(points.size() == 1 || path1.empty()) {
+    // create initial point in case no further points are added (discarded otherwise); path1 is also empty if
+    //  all points are the same
+    Point pt = points.back();
+    Dim hw = widths.back()/2;
+    stroke->clear();
+    stroke->moveTo(pt.x - hw, pt.y - hw);
+    stroke->lineTo(pt.x - hw, pt.y + hw);
+    stroke->lineTo(pt.x + hw, pt.y + hw);
+    stroke->lineTo(pt.x + hw, pt.y - hw);  // note unclosed like longer flat paths
+    dirty.rectUnion(stroke->controlPointRect());
+    return;
+  }
   Point pt0 = points[points.size() - 2];
   Point pt1 = points.back();
   Dim hw = widths.back()/2;
@@ -401,6 +435,7 @@ void FilledStrokeBuilder::removePoints(int n)
     dirty.rectUnion(stroke->getBBox());
     points.clear();
     widths.clear();
+    flatJoins.clear();
     path1.clear();
     path2.clear();
     stroke->clear();
@@ -409,6 +444,7 @@ void FilledStrokeBuilder::removePoints(int n)
     for(; n > 0; --n) {
       points.pop_back();
       widths.pop_back();
+      flatJoins.pop_back();
       int ii = stroke->size() - 1;
       for(; ii >= 0 && stroke->command(ii) != Path2D::MoveTo; --ii)
         dirty.rectUnion(stroke->point(ii));
@@ -420,20 +456,16 @@ void FilledStrokeBuilder::removePoints(int n)
     dirty.rectUnion(stroke->point(path1.size()));
     dirty.rectUnion(stroke->point(path1.size() + 1));
     for(; n > 0; --n) {
-      Point p = points.back();
+      int nrungs = flatJoins.back().nrungs;
       points.pop_back();
       widths.pop_back();
-      if(!points.empty() && points.back() == p)
-        continue;
-      bool two = path1.size() > 1 && path2.size() > 1 && approxEq(p, (path1.rpoint(2) + path2.rpoint(2))/2, 1E-6);
-      dirty.rectUnion(path1.rpoint(1));
-      dirty.rectUnion(path2.rpoint(1));
-      if(two) {
-        dirty.rectUnion(path1.rpoint(2));
-        dirty.rectUnion(path2.rpoint(2));
+      flatJoins.pop_back();
+      for(int ii = 1; ii <= nrungs; ++ii) {
+        dirty.rectUnion(path1.rpoint(ii));
+        dirty.rectUnion(path2.rpoint(ii));
       }
-      path1.resize(path1.size() - (two ? 2 : 1));
-      path2.resize(path2.size() - (two ? 2 : 1));
+      path1.resize(path1.size() - nrungs);
+      path2.resize(path2.size() - nrungs);
     }
     if(!path1.empty() && !path2.empty()) {
       dirty.rectUnion(path1.rpoint(1));

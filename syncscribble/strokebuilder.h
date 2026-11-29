@@ -85,6 +85,7 @@ protected:
 
 private:
   void assembleFlatStroke();
+  void addFlatRung(const Point& p1, const Point& p2);
 
   ScribblePen pen;
   enum Style { Flat, Round, Chisel } style;
@@ -93,6 +94,11 @@ private:
   Path2D path2;
   std::vector<Point> points;
   std::vector<Dim> widths;
+  // Flat style: for each point, number of rungs (path1/path2 point pairs) added by addPoint() and length of the
+  //  segment starting at the previous point that is used up on path1 and path2 sides by the join at that point
+  //  (negative for outer miter)
+  struct FlatJoin { int nrungs; Dim used1, used2; };
+  std::vector<FlatJoin> flatJoins;
 
   // for WIDTH_VEL
   Dim vel = 0;

@@ -129,6 +129,9 @@ struct PenPoint
 {
   using PathCommand = Path2D::PathCommand;
   enum Direction { Entering = 0x1000, Leaving = 0x2000 };
+  // flat pen pivot rung (see FilledStrokeBuilder::addPoint): p is the pivot point (on the 1st (Pivot1) or 2nd
+  //  (Pivot2) side of the stroke) and dr is the vector from p to the other end of the rung
+  enum Pivot { Pivot1 = 0x4000, Pivot2 = 0x8000 };
   Point p;
   Point dr;
   unsigned int cmd;
@@ -136,6 +139,9 @@ struct PenPoint
   PenPoint(const Point& _p, const Point& _dr, unsigned int _cmd) : p(_p), dr(_dr), cmd(_cmd) {}
   bool moveTo() const { return (cmd & 0xFF) == PathCommand::MoveTo; }
   Direction intersection() const { return Direction(cmd & (Entering | Leaving)); }
+  // ends of flat pen rung
+  Point side1() const { return cmd & Pivot1 ? p : cmd & Pivot2 ? p + dr : p + dr/2; }
+  Point side2() const { return cmd & Pivot2 ? p : cmd & Pivot1 ? p + dr : p - dr/2; }
 };
 
 class Element : public SvgNodeExtension
