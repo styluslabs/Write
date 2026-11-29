@@ -162,6 +162,18 @@ void AndroidHelper::getImage()
   fn.env->CallVoidMethod(fn.activity, fn.method_id);
 }
 
+bool AndroidHelper::pasteClipboardImage()
+{
+  AndroidMethod fn("pasteClipboardImage", "()Z");
+  if(!fn.method_id) return false;
+  bool handled = fn.env->CallBooleanMethod(fn.activity, fn.method_id);
+  if(fn.env->ExceptionCheck()) {
+    fn.env->ExceptionClear();
+    return false;
+  }
+  return handled;
+}
+
 const std::string& AndroidHelper::packageName()
 {
   static std::string pkg;

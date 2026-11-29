@@ -34,6 +34,7 @@ import android.Manifest;
 import android.content.pm.PackageManager;
 import android.support.v4.content.FileProvider;
 import android.content.ClipboardManager;
+import android.content.ClipData;
 import android.content.ClipDescription;
 import android.provider.Settings;
 
@@ -196,9 +197,7 @@ public class MainActivity extends SDLActivity implements View.OnTouchListener, V
       return model.startsWith("SM-T5") || model.startsWith("SM-P5") || model.startsWith("BAH2") ? 1 : 0;
     }
     else if(actionid == A_CLIPBOARD_SERIAL) {
-      if(mClipboardMgr == null)
-        mClipboardMgr = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-      if(mClipboardMgr != null) {
+      if(clipboardManager() != null) {
         ClipDescription desc = mClipboardMgr.getPrimaryClipDescription();
         if(desc != null)
           return (int) (desc.getTimestamp() & Integer.MAX_VALUE);
@@ -553,6 +552,43 @@ public class MainActivity extends SDLActivity implements View.OnTouchListener, V
     jniInsertImage(img, opt.outMimeType != null ? opt.outMimeType : "image/png", fromintent);
     img.recycle();
     return true;
+  }
+
+  private ClipboardManager clipboardManager()
+  {
+    if(mClipboardMgr == null)
+      mClipboardMgr = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+    return mClipboardMgr;
+  }
+
+  private boolean isImageUri(Uri uri, ClipDescription desc)
+  {
+    try {
+      String type = getContentResolver().getType(uri);
+      return type != null ? type.startsWith("image/") : desc.hasMimeType("image/*");
+    }
+    catch(Exception e) {
+      return false;
+    }
+  }
+
+  public boolean pasteClipboardImage()
+  {
+    ClipData clip = clipboardManager() != null ? mClipboardMgr.getPrimaryClip() : null;
+    if(clip == null)
+      return false;
+    for(int ii = 0; ii < clip.getItemCount(); ++ii) {
+      final Uri uri = clip.getItemAt(ii).getUri();
+      if(uri != null && isImageUri(uri, clip.getDescription())) {
+        doInsertImage(new ImageInputStreamFactory() {
+          public InputStream getStream() throws FileNotFoundException {
+            return getContentResolver().openInputStream(uri);
+          }
+        }, false);
+        return true;
+      }
+    }
+    return false;
   }
 
   @Override

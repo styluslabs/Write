@@ -1195,8 +1195,13 @@ void ScribbleApp::setClipboard(Clipboard* cb, const Page* srcpage, int flags)
 // this is needed to get reasonable behavior w/ iOS split-screen since clipboard notifications don't work
 void ScribbleApp::pasteClipboard()
 {
-  if(clipboardSerial != systemClipboardSerial())  // false on Linux since clipboardSerial is always -1
+  if(clipboardSerial != systemClipboardSerial()) {  // false on Linux since clipboardSerial is always -1
+#if PLATFORM_ANDROID
+    if(AndroidHelper::pasteClipboardImage())
+      return;
+#endif
     loadClipboard();
+  }
   doCommand(ID_PASTE);
 }
 
