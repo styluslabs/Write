@@ -235,12 +235,11 @@ void MainWindow::refreshPinnedPens()
   for(size_t ii = 0; ii < pins.size(); ++ii) {
     Button* btn = createToolbutton(NULL, "");
     btn->node->addClass("pinned-pen");
-    Widget* icon = btn->selectFirst(".icon");
-    icon->setVisible(false);
+    btn->selectFirst(".icon")->setVisible(false);
     PenPreview* swatch = new PenPreview;
     swatch->mBounds = Rect::wh(36, 36);
     swatch->setPen(pinnedSwatchPen(pins[ii]));
-    icon->parent()->addWidget(swatch);
+    btn->addWidget(swatch);
     btn->onClicked = [this, ii](){ app->pinnedPenSelected(int(ii)); };
     setupTooltip(btn, _("Pinned pen\nLong-press it in the pen menu to unpin"));
     pinnedPensBar->addWidget(btn);
