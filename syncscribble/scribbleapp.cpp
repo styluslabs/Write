@@ -922,7 +922,7 @@ bool ScribbleApp::requestAndroidPermission()
   if(hasAndroidPermission())
     return false;  // already has permission
   auto choice = messageBox(Question, _("Storage Access"),
-      _("To open documents in shared folders, enable storage access for Write."), {_("OK"), _("Cancel")});
+      _("To open documents in shared folders, enable storage access for Notes."), {_("OK"), _("Cancel")});
   if(choice != _("OK"))
     return false;
   AndroidHelper::doAction(A_REQ_PERM);
@@ -1008,7 +1008,7 @@ void ScribbleApp::dropEvent(SDL_Event* event)
           docstrm->uiDocument = NULL;
           if(doc->openDocument(strm) == Document::LOAD_OK)
             messageBox(Info, _("Document reloaded"),
-                fstring(_("%s has been reloaded due to modification outside of Write."),
+                fstring(_("%s has been reloaded due to modification outside of Notes."),
                 docShortName(strm->name()).c_str()));
         }
         break;
@@ -1669,7 +1669,7 @@ bool ScribbleApp::doOpenDocument(std::string filename)
     size_t chopat = filename.rfind("_page");
     if(chopat != std::string::npos) {
       std::string htmlfile = filename.substr(0, chopat) + ".html";  // + fileExt;
-      auto choice = messageBox(Question, _("Write"),
+      auto choice = messageBox(Question, _("Notes"),
           _("You are attempting to open a single page SVG file. Would you like to try opening the entire document instead?"),
           {_("Yes"), _("No")});
       if(choice == _("Yes"))
@@ -1771,7 +1771,7 @@ bool ScribbleApp::doOpenDocument(IOStream* filestrm)
 // handle opening external SVG (vs. importExternalDoc, which handles loading external doc to Clipboard)
 bool ScribbleApp::openExternalDoc()
 {
-  auto choice = messageBox(Warning, _("Foreign document"), _("This file does not appear to be a Write document."
+  auto choice = messageBox(Warning, _("Foreign document"), _("This file does not appear to be a Notes document."
       "  Saving with Write could result in data loss - you will be prompted to save a copy."),
       {_("Use as background"), _("Ungroup all"), _("No change")});
   if(choice == _("Ungroup all")) {
@@ -1870,7 +1870,7 @@ bool ScribbleApp::checkExtModified(ScribbleDoc* doc)
       // don't bother displaying message if doc list is on top
       if(documentList == NULL || !documentList->isVisible()) {
         messageBox(Info, _("Document reloaded"),
-            fstring(_("%s has been reloaded due to modification outside of Write."), docShortName(filename).c_str()));
+            fstring(_("%s has been reloaded due to modification outside of Notes."), docShortName(filename).c_str()));
       }
       return true;
     }
@@ -1880,13 +1880,13 @@ bool ScribbleApp::checkExtModified(ScribbleDoc* doc)
   if(QGuiApplication::applicationState() == Qt::ApplicationSuspended) {
     doSaveAs();
     QMessageBox::information(this, "Stylus Labs Write",
-        "Document was saved to new file because original was modified outside Write.");
+        "Document was saved to new file because original was modified outside Notes.");
     return true;
   }
 #endif
   // the bad case: conflict between local and disk versions
   auto choice = messageBox(Warning, _("Save conflict"),
-      fstring(_("%s has been modified outside Write.\nWhat would you like to do?"), docDisplayName(filename).c_str()),
+      fstring(_("%s has been modified outside Notes.\nWhat would you like to do?"), docDisplayName(filename).c_str()),
       {_("Keep Both"), _("Discard Other"), _("Discard Current")});
   if(choice == _("Discard Other") && doc->saveDocument(filename.c_str())) {}
   else if(choice == _("Discard Current") && doc->openDocument(filename.c_str()) == Document::LOAD_OK) {}
@@ -2073,7 +2073,7 @@ void ScribbleApp::insertLatestImage()
   FSPath dir((dirname.empty() ? docRoot : dirname) + "/");
 #if PLATFORM_ANDROID
   if(!hasAndroidPermission()) {
-    messageBox(Warning, title, fstring(_("Allow storage access for Write to read %s"), dir.c_str()));
+    messageBox(Warning, title, fstring(_("Allow storage access for Notes to read %s"), dir.c_str()));
     return;
   }
 #endif
@@ -2207,7 +2207,7 @@ void ScribbleApp::showPageSetup()
 void ScribbleApp::openPreferences()
 {
   if(disableConfigSave)
-    messageBox(Warning, _("Write"), _("Preferences will not be saved because some were set from command line."));
+    messageBox(Warning, _("Notes"), _("Preferences will not be saved because some were set from command line."));
   //showSelToolbar(Point(NaN, NaN)); -- no longer possible to open prefs w/o sel toolbar being closed
   //ConfigDialog dialog(cfg);
   //int res = execDialog(&dialog);  // blocking
@@ -2248,16 +2248,15 @@ void ScribbleApp::about()
   static const int maint = ver % 100;
   static const int minor = (ver/100) % 100;
   static const int major = (ver/10000) % 100;
-  messageBox(Info, _("About Write"),
+  messageBox(Info, _("About Notes"),
       //fstring("Write v%d.%d.%d\nBuild ID: ", major, minor, maint) + PPVALUE_TO_STRING(SCRIBBLE_REV_NUMBER)
-      fstring("Write %d\nBuild ID: ", major) + PPVALUE_TO_STRING(SCRIBBLE_REV_NUMBER)
+      fstring("Notes %d\nBuild ID: ", major) + PPVALUE_TO_STRING(SCRIBBLE_REV_NUMBER)
       + "; " + __DATE__ + (IS_DEBUG ? " DEBUG" : "") +
-      "\nCreated by: Stylus Labs\nhttp://www.styluslabs.com"
-      "\nsupport@styluslabs.com\n\nWrite is a word processor for handwriting."
+      "\nBased on Write by Stylus Labs\nhttp://www.styluslabs.com"
+      "\nLicensed under the GNU AGPL v3"
+      "\n\nNotes is a word processor for handwriting."
 #if PLATFORM_IOS
-      "\nPrivacy: Write does not collect any personal data."
-#else
-      "\nAvailable for iOS, Android, Windows, Mac, and Linux."
+      "\nPrivacy: Notes does not collect any personal data."
 #endif
   );
 }

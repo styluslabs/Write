@@ -1325,7 +1325,7 @@ void MainWindow::setupActions()
 
   // undoRedoBtn and docTitle ... how to set priority for these?
   // - maybe create a subclass of Action that is tied to a single button?
-  titleButton = createToolbutton(appIcon, "Write", true);
+  titleButton = createToolbutton(appIcon, "Notes", true);
   titleButton->onClicked = SLOT(openDocument());
   menuRecent_Files = createMenu("menuRecent", "Recent Documents", tbMenuAlign, false);  //Menu::VERT_RIGHT
   // iOS doc browser has recents already (and we'd need to save secured bookmarks to open recents ourselves)
