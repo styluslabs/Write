@@ -1,5 +1,6 @@
 #include <fstream>
 #include <time.h>
+#include <sys/stat.h>
 
 #include "scribbleapp.h"
 #include "application.h"
@@ -2062,6 +2063,50 @@ void ScribbleApp::insertImage(const std::string& filename)
     }
   }
   messageBox(Warning, _("Error opening image"), fstring(_("Error reading \"%s\""), filename.c_str()));
+}
+
+void ScribbleApp::insertLatestImage()
+{
+  static const std::vector<std::string> imageExts = {"png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif"};
+  const char* title = _("Insert Latest Image");
+  std::string dirname = cfg->String("latestImageDir");
+  FSPath dir((dirname.empty() ? docRoot : dirname) + "/");
+#if PLATFORM_ANDROID
+  if(!hasAndroidPermission()) {
+    messageBox(Warning, title, fstring(_("Allow storage access for Write to read %s"), dir.c_str()));
+    return;
+  }
+#endif
+  FSPath newest;
+  Timestamp newestTime = 0;
+  for(const std::string& name : lsDirectory(dir)) {
+    FSPath file = dir.child(name);
+    if(std::find(imageExts.begin(), imageExts.end(), file.extension()) == imageExts.end())
+      continue;
+    struct stat info;
+    if(stat(file.c_str(), &info) != 0 || !(info.st_mode & S_IFREG))
+      continue;
+    Timestamp received = std::max(Timestamp(info.st_mtime), Timestamp(info.st_ctime));
+    if(newest.isEmpty() || received >= newestTime) {
+      newest = file;
+      newestTime = received;
+    }
+  }
+  if(newest.isEmpty()) {
+    messageBox(Warning, title, fstring(_("No images found in %s"), dir.c_str()));
+    return;
+  }
+  std::string ext = newest.extension();
+  if(ext == "heic" || ext == "heif") {
+    messageBox(Warning, title, fstring(_("%s is a HEIC image, which this device cannot open."),
+        newest.fileName().c_str()));
+    return;
+  }
+#if PLATFORM_ANDROID
+  AndroidHelper::insertImageFile(newest.c_str());
+#else
+  insertImage(newest.path);
+#endif
 }
 
 void ScribbleApp::insertImage(Image image, bool fromintent)

@@ -1008,6 +1008,8 @@ void MainWindow::setupActions()
       "Page Setup...", ":/icons/ic_menu_document.svg", "", SLOT(showPageSetup()));
   actionInsert_Image = createAction("actionInsert_Image",
       "Insert Image...", ":/icons/ic_menu_add_pic.svg", "", SLOT(insertImage()));
+  actionInsert_Latest_Image = createAction("actionInsert_Latest_Image",
+      "Insert Latest Image", ":/icons/ic_menu_add_pic.svg", "", SLOT(insertLatestImage()));
   // insert pages from another document
   actionInsertDocument = createAction("actionInsertDocument", "Insert Document...", "", "", SLOT(insertDocument()));
   actionShow_Clippings = createAction("actionShow_Clippings",
@@ -1297,6 +1299,7 @@ void MainWindow::setupActions()
   overflowMenu->addSubmenu(_("Selection"), selectionmenu);
   overflowMenu->addAction(actionPage_Setup);
   overflowMenu->addAction(actionInsert_Image);  // move to Document menu?
+  overflowMenu->addAction(actionInsert_Latest_Image);
   overflowMenu->addAction(actionPreferences);
 
 #ifdef SCRIBBLE_TEST

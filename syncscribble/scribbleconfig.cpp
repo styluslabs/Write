@@ -237,6 +237,7 @@ void ScribbleConfig::init()
   // for pen toobar
   cfgS["savedColors"] = "black,red,green,blue";
   cfgS["savedWidths"] = "1.4, 2.4, 4.0, 8.0";
+  cfgS["latestImageDir"] = PLATFORM_ANDROID ? "/sdcard/Download/" : "";
 #if PLATFORM_IOS
   cfgS["iosBookmark0"] = "";  // security-scoped bookmark for most recent doc (base64 encoded)
 #endif

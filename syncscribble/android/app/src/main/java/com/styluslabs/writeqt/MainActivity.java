@@ -560,6 +560,14 @@ public class MainActivity extends SDLActivity implements View.OnTouchListener, V
     return true;
   }
 
+  public void insertImageFile(String path)
+  {
+    final File file = new File(path);
+    doInsertImage(new ImageInputStreamFactory() {
+      public InputStream getStream() throws FileNotFoundException { return new FileInputStream(file); }
+    }, false);
+  }
+
   private ClipboardManager clipboardManager()
   {
     if(mClipboardMgr == null)

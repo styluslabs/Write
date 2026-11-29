@@ -174,6 +174,17 @@ bool AndroidHelper::pasteClipboardImage()
   return handled;
 }
 
+void AndroidHelper::insertImageFile(const char* path)
+{
+  AndroidMethod fn("insertImageFile", "(Ljava/lang/String;)V");
+  if(!fn.method_id) return;
+  jstring jpath = fn.env->NewStringUTF(path);
+  fn.env->CallVoidMethod(fn.activity, fn.method_id, jpath);
+  fn.env->DeleteLocalRef(jpath);
+  if(fn.env->ExceptionCheck())
+    fn.env->ExceptionClear();
+}
+
 const std::string& AndroidHelper::packageName()
 {
   static std::string pkg;

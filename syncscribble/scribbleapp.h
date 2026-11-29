@@ -77,6 +77,7 @@ public:
   void exportPDF();
   void insertImage();
   void insertImage(const std::string& filename);
+  void insertLatestImage();
   void insertImage(Image image, bool fromintent = false);
   void showNotify(const std::string& msg, int level = 1);
   void dismissNotify();
