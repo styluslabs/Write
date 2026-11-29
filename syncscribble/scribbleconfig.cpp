@@ -153,7 +153,6 @@ void ScribbleConfig::init()
   // for testing and debugging: XOR'd w/ flags passed to Painter() (Painter::CreateFlags in ulib/painter.h), e.g.
   //  64 = SW_NO_XC, 512 = PAINT_DEBUG_GL
   cfg["nvgGlFlags"] = 0;
-  cfg["glFrameFence"] = 0;  // wait for previous frame: 0 = auto (VMware SVGA3D only), 1 = always, -1 = never
   cfg["glRender"] = 1;  // we'll try GL on first run
 
   // advanced vs. basic prefs in Preferences dialog
