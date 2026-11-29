@@ -2,7 +2,8 @@ apply plugin: 'com.android.application'
 //apply plugin: 'com.android.library'
 
 android {
-    compileSdkVersion 30
+    compileSdkVersion 34
+    buildToolsVersion '36.0.0'
     namespace 'com.styluslabs.writeqt'
     defaultConfig {
         applicationId "com.styluslabs.writeqt"
