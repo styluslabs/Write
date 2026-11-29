@@ -153,7 +153,6 @@ public:
   std::vector<Widget*> penPreviews;
   ScribbleDoc* penDoc = NULL;
   Widget* pinnedPensBar = NULL;
-  bool pinToggledByLongPress = false;
 
   const SvgNode* appIcon;
   const SvgNode* drawIcon;

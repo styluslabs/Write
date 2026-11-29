@@ -86,7 +86,13 @@ public:
   void hideClippings();
   void insertDocument();
   void penSelected(int penindex);
-  void pinnedPenSelected(int pinindex);
+  void pinnedPenSelected(int pinpos);
+  int activePinnedPen() const;
+  void savePinnedPens();
+  void pinnedPenMovedToFront(int oldslot);
+  ScribbleConfig* penConfig();
+  std::vector<int> pinnedPenSlots;
+  static constexpr size_t MAX_PINNED_PENS = 5;
   void closeDocs(const FSPath& path);
   void maybeQuit();
   // android callbacks

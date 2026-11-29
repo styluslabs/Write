@@ -264,6 +264,12 @@ void ScribbleApp::init()
   // newDocument results in a call to refreshUI(), so all UI components have to be initialized!
   doc->newDocument();
 
+  for(const std::string& slot : splitStr<std::vector>(cfg->String("pinnedPenSlots"), ',', true)) {
+    int idx = atoi(slot.c_str());
+    if(idx >= 0 && idx < int(cfg->pens.size()) && pinnedPenSlots.size() < MAX_PINNED_PENS
+        && std::find(pinnedPenSlots.begin(), pinnedPenSlots.end(), idx) == pinnedPenSlots.end())
+      pinnedPenSlots.push_back(idx);
+  }
   // set pen to first saved pen
   win->refreshPens(doc);
   setPen(*cfg->getPen(0));
@@ -1296,15 +1302,49 @@ void ScribbleApp::penSelected(int penindex)
   }
 }
 
-void ScribbleApp::pinnedPenSelected(int pinindex)
+void ScribbleApp::pinnedPenSelected(int pinpos)
 {
-  if(pinindex < 0 || pinindex >= int(cfg->pinnedPens.size()))
+  if(pinpos < 0 || pinpos >= int(pinnedPenSlots.size()))
     return;
-  ScribblePen pen = cfg->pinnedPens[pinindex];
-  setPen(pen);
-  setMode(MODE_STROKE);
-  if(cfg->Bool("applyPenToSel"))
-    activeArea()->setStrokeProperties(StrokeProperties(pen.color, pen.width));
+  if(pinpos == activePinnedPen())
+    win->togglePenToolbar();
+  else
+    penSelected(pinnedPenSlots[pinpos]);
+}
+
+int ScribbleApp::activePinnedPen() const
+{
+  if(!scribbleMode || scribbleMode->getMode() != MODE_STROKE)
+    return -1;
+  auto it = std::find(pinnedPenSlots.begin(), pinnedPenSlots.end(), currPenIndex);
+  return it != pinnedPenSlots.end() ? int(it - pinnedPenSlots.begin()) : -1;
+}
+
+void ScribbleApp::savePinnedPens()
+{
+  std::string slots;
+  for(int slot : pinnedPenSlots)
+    slots += (slots.empty() ? "" : ",") + std::to_string(slot);
+  cfg->set("pinnedPenSlots", slots.c_str());
+}
+
+void ScribbleApp::pinnedPenMovedToFront(int oldslot)
+{
+  std::vector<int> remapped;
+  for(int slot : pinnedPenSlots) {
+    int next = slot == oldslot ? 0 : (oldslot < 0 || slot < oldslot ? slot + 1 : slot);
+    if(next < int(cfg->pens.size()))
+      remapped.push_back(next);
+  }
+  pinnedPenSlots = remapped;
+  currPenIndex = 0;
+  savePinnedPens();
+}
+
+ScribbleConfig* ScribbleApp::penConfig()
+{
+  ScribbleDoc* doc = activeArea() ? activeDoc() : NULL;
+  return doc && !doc->cfg->pens.empty() ? doc->cfg : cfg;
 }
 
 /// painting and commands ///
