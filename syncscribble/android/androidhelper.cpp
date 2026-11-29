@@ -9,6 +9,7 @@
 ScribbleApp* AndroidHelper::mainWindowInst = NULL;
 bool AndroidHelper::acceptVolKeys = false;
 static const char className[] = "com/styluslabs/writeqt/MainActivity";
+static const char basePackageName[] = "com.styluslabs.writeqt";
 
 // Note: see https://stackoverflow.com/questions/27424633/java-callback-from-c-with-android-and-sdl
 //  if you run into any problems
@@ -159,6 +160,45 @@ void AndroidHelper::getImage()
   AndroidMethod fn("combinedGetImage", "()V");
   if(!fn.method_id) return;
   fn.env->CallVoidMethod(fn.activity, fn.method_id);
+}
+
+const std::string& AndroidHelper::packageName()
+{
+  static std::string pkg;
+  if(!pkg.empty())
+    return pkg;
+  AndroidMethod fn("getPackageName", "()Ljava/lang/String;");
+  if(fn.method_id) {
+    jstring jpkg = (jstring)fn.env->CallObjectMethod(fn.activity, fn.method_id);
+    if(jpkg) {
+      const char* chars = fn.env->GetStringUTFChars(jpkg, 0);
+      pkg = chars;
+      fn.env->ReleaseStringUTFChars(jpkg, chars);
+      fn.env->DeleteLocalRef(jpkg);
+    }
+  }
+  if(pkg.empty())
+    pkg = basePackageName;
+  return pkg;
+}
+
+std::string AndroidHelper::appStorageDir()
+{
+  const char* appstorage = SDL_AndroidGetExternalStoragePath();
+  return appstorage ? std::string(appstorage) : "/sdcard/Android/data/" + packageName() + "/files";
+}
+
+std::string AndroidHelper::sharedDirName()
+{
+  const std::string& pkg = packageName();
+  if(pkg == basePackageName)
+    return "styluslabs";
+  return "styluslabs-" + pkg.substr(pkg.rfind('.') + 1);
+}
+
+std::string AndroidHelper::sharedPath(const char* relpath)
+{
+  return "/sdcard/" + sharedDirName() + "/" + relpath;
 }
 
 // fns called from Java

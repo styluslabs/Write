@@ -1,6 +1,8 @@
 #ifndef ANDROIDHELPER_H
 #define ANDROIDHELPER_H
 
+#include <string>
+
 class ScribbleApp;
 
 class AndroidHelper
@@ -15,6 +17,10 @@ public:
   static void getImage();
   static bool rawResourceToFile(const char* resname, const char* outfile);
   static void blitSurface(void* pixels, int width, int height, int x, int y, int w, int h);
+  static const std::string& packageName();
+  static std::string appStorageDir();
+  static std::string sharedDirName();
+  static std::string sharedPath(const char* relpath);
 
   static ScribbleApp* mainWindowInst;
   static bool acceptVolKeys;

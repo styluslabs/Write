@@ -89,22 +89,20 @@ void DocumentList::createUI()
   }
 #elif PLATFORM_ANDROID
   drivesBtn->setShowTitle(false);
-  sharedDirBtn = createMenuItem("styluslabs/write");
+  sharedDirBtn = createMenuItem((AndroidHelper::sharedDirName() + "/write").c_str());
   sharedDirBtn->onClicked = [this]() {
+    std::string shareddocs = AndroidHelper::sharedPath("write/");
     if(!ScribbleApp::hasAndroidPermission()) {
-      ScribbleApp::cfg->set("currFolder", "/sdcard/styluslabs/write/");  // so we open after restarting
+      ScribbleApp::cfg->set("currFolder", shareddocs.c_str());  // so we open after restarting
       if(!ScribbleApp::requestAndroidPermission())
         ScribbleApp::cfg->set("currFolder", currDir.c_str());  // user canceled!
     }
-    else if(createPath("/sdcard/styluslabs/write/"))
-      setCurrDir("/sdcard/styluslabs/write/");
+    else if(createPath(shareddocs.c_str()))
+      setCurrDir(shareddocs.c_str());
   };
   driveMenu->addItem(sharedDirBtn);
   privateDirBtn = createMenuItem("Android/data");
-  privateDirBtn->onClicked = [this]() {
-    const char* appstorage = SDL_AndroidGetExternalStoragePath();
-    setCurrDir(appstorage ? appstorage : "/sdcard/Android/data/com.styluslabs.writeqt/files");
-  };
+  privateDirBtn->onClicked = [this]() { setCurrDir(AndroidHelper::appStorageDir().c_str()); };
   driveMenu->addItem(privateDirBtn);
 #endif
   drivesBtn->setMenu(driveMenu);
@@ -549,7 +547,7 @@ void DocumentList::setCurrDir(const char* path)
 #elif PLATFORM_ANDROID
   drivesBtn->setVisible(!breadCrumbs.back()->isVisible());
   if(drivesBtn->isVisible())
-    privateDirBtn->setChecked(StringRef(currDir.c_str()).contains("Android/data/com.styluslabs.writeqt"));
+    privateDirBtn->setChecked(StringRef(currDir.c_str()).contains(("Android/data/" + AndroidHelper::packageName()).c_str()));
     //sharedDirBtn->setChecked(!privateDirBtn->isChecked());
 #endif
 

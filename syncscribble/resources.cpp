@@ -74,9 +74,7 @@ void setupResources()
   const char* sans = sansPath.c_str();
   const char* fallback = fallbackPath.c_str();
 #elif PLATFORM_ANDROID
-  const char* extStorage = SDL_AndroidGetExternalStoragePath();
-  if(!extStorage)
-    extStorage = "/sdcard/Android/data/com.styluslabs.writeqt/files";  // prevent crash
+  std::string extStorage = AndroidHelper::appStorageDir();
   const char* sans = "/system/fonts/Roboto-Regular.ttf";
   sansBackupPath = FSPath(extStorage, ".saved/Roboto-Regular.ttf");
   //const char* sansbold = "/system/fonts/Roboto-Bold.ttf";

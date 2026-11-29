@@ -46,12 +46,10 @@ ScribbleApp::ScribbleApp(int argc, char* argv[])
   // load config
   const char* basepath = appDir.empty() ? "." : appDir.c_str();
 #if PLATFORM_ANDROID
-  const char* appstorage = SDL_AndroidGetExternalStoragePath();
-  if(!appstorage)
-    appstorage = "/sdcard/Android/data/com.styluslabs.writeqt/files";  // prevent crash
-  docRoot = "/sdcard/styluslabs/write/";
+  std::string appstorage = AndroidHelper::appStorageDir();
+  docRoot = AndroidHelper::sharedPath("write/");
   // can't seem to move files into app storage on Android 11, so trash folder needs to be outside it
-  tempPath = "/sdcard/styluslabs/.temp/";
+  tempPath = AndroidHelper::sharedPath(".temp/");
   // can still access folders w/o permission - alternative would be to check for or create a file (.nomedia?)
   if(!FSPath(docRoot).exists() || !hasAndroidPermission()) {
     docRoot = FSPath(appstorage, "/").c_str();
@@ -59,9 +57,9 @@ ScribbleApp::ScribbleApp(int argc, char* argv[])
   }
   // use old location if existing config file, but otherwise we want to use appstorage local even if we
   //  get sdcard permission
-  cfgFile = "/sdcard/styluslabs/write.xml";  // also accept write.xml to make it easier to copy from desktop
+  cfgFile = AndroidHelper::sharedPath("write.xml");  // also accept write.xml to make it easier to copy from desktop
   if(!FSPath(cfgFile).exists())
-    cfgFile = "/sdcard/styluslabs/.write.xml";
+    cfgFile = AndroidHelper::sharedPath(".write.xml");
   if(!FSPath(cfgFile).exists())
     cfgFile = FSPath(appstorage, ".write.xml").c_str();
   savedPath = FSPath(appstorage, ".saved/").c_str();
@@ -304,23 +302,23 @@ void ScribbleApp::init()
 #if PLATFORM_ANDROID
   // this will cause permission prompt for fresh install
   if(!FSPath(cfgFile).exists())
-    cfg->set("currFolder", "/sdcard/styluslabs/write/");
+    cfg->set("currFolder", AndroidHelper::sharedPath("write/").c_str());
   // Android permissions disaster: upgrading from target API 29 w/ write permission to 30 will set permission
   //  to "media only", which allows some files created by us outside Android/data app folder to be writable,
   //  others read-only, others neither; can't create new files - so we need to prompt user to grant manage
   //  files permission or reset to Android/data app folder
   const char* currfolder = cfg->String("currFolder");
   if(!hasAndroidPermission()) {
-    if(!StringRef(currfolder).contains("com.styluslabs.writeqt") && !requestAndroidPermission()) {
+    if(!StringRef(currfolder).contains(AndroidHelper::packageName().c_str()) && !requestAndroidPermission()) {
       cfg->set("currFolder", docRoot.c_str());
       cfg->set("reopenLastDoc", false);  // prevent opening of document from changing currFolder
       openOrCreateDoc();  // showing dialog prevents delayedShowDocList from working
       return;
     }
   }
-  else if(StringRef(currfolder).startsWith("/sdcard/styluslabs/write/")) {
+  else if(StringRef(currfolder).startsWith(AndroidHelper::sharedPath("write/").c_str())) {
     //PLATFORM_LOG("Creating /sdcard/styluslabs/write/\n");
-    createPath("/sdcard/styluslabs/write/");
+    createPath(AndroidHelper::sharedPath("write/").c_str());
   }
   // we are now ready to handle initial intent
   //  if we were sent a document to open, openDocument will close doc list that is shown by newDocument()
@@ -773,12 +771,13 @@ bool ScribbleApp::sdlEventHandler(SDL_Event* event)
       }
       else if(event->user.code == STORAGE_PERMISSION) {
         if(event->user.data1) {
-          const char* p = "/sdcard/styluslabs/write/";
-          if(createPath(p)) {
+          std::string p = AndroidHelper::sharedPath("write/");
+          if(createPath(p.c_str())) {
             docRoot = p;
-            if(cfg->loadConfigFile("/sdcard/styluslabs/.write.xml"))
-              cfgFile = "/sdcard/styluslabs/.write.xml";
-            tempPath = "/sdcard/styluslabs/.temp/";
+            std::string sharedcfg = AndroidHelper::sharedPath(".write.xml");
+            if(cfg->loadConfigFile(sharedcfg.c_str()))
+              cfgFile = sharedcfg;
+            tempPath = AndroidHelper::sharedPath(".temp/");
             createPath(tempPath.c_str());
           }
         }
