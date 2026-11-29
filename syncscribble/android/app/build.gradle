@@ -39,6 +39,15 @@ android {
                 abiFilters 'arm64-v8a'
             }
         }
+        dev {
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+            applicationIdSuffix '.dev'
+            versionNameSuffix '-dev'
+            ndk {
+                abiFilters 'armeabi-v7a'
+            }
+        }
         x86rel {
             signingConfig signingConfigs.debug
             minifyEnabled false
