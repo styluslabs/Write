@@ -248,7 +248,7 @@ void ScribbleConfig::init()
   // this is really the small screen setup - iPad, e.g., should be same as desktop except save btn
   //cfgS["toolBars"] = "docTitle,stretch,tools,undoRedoBtn,"
   //    "actionSelection_Menu,actionShow_Bookmarks,actionShow_Clippings,actionSplitView,actionOverflow_Menu";
-  cfgS["toolBars2"] = "docTitle,stretch,tools,separator,undoRedoBtn,separator,seltools,"
+  cfgS["toolBars2"] = "docTitle,stretch,tools,separator,undoRedoBtn,separator,seltools,actionInsert_Latest_Image,"
     "separator,actionShow_Bookmarks,actionShow_Clippings,actionSplitView,separator,actionOverflow_Menu";
 #else
   // appropriate for Surface Pro portrait display
