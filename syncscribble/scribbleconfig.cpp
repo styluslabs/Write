@@ -184,6 +184,8 @@ void ScribbleConfig::init()
   cfg["syncViewPageOffset"] = 0;
   cfg["syncMsgLevel"] = -100;  // only show messages w/ level >= this value
   cfg["perfTrace"] = 0;  // print performance traces?
+  cfg["swTilesX"] = 0;
+  cfg["swTilesY"] = 0;
   cfg["maxMemoryMB"] = 1024;  // start unloading pages when memory usage hits 1GB
 
   // floats

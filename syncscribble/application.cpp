@@ -410,7 +410,8 @@ int SDL_main(int argc, char* argv[])
 #if !IS_DEBUG
     if(nthreads > 1) {
       swThreadPool = new ThreadPool(nthreads);
-      nvgswSetThreading(nvgContext, nthreads/2, 2, poolSubmit, poolWait);
+      int tilesX = ScribbleApp::cfg->Int("swTilesX"), tilesY = ScribbleApp::cfg->Int("swTilesY");
+      nvgswSetThreading(nvgContext, tilesX > 0 ? tilesX : 1, tilesY > 0 ? tilesY : 3*nthreads, poolSubmit, poolWait);
     }
 #endif
   }
