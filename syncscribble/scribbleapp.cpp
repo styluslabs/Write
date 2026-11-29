@@ -1179,6 +1179,7 @@ void ScribbleApp::setClipboardToImage(Image img, bool lossy)
   //clipboard->content->addClass("external");  -- not needed since we already have scaled image
   clipboardPage = NULL;
   clipboardFlags = 0;
+  clipboardSerial = systemClipboardSerial();
   refreshUI(activeDoc(), UIState::ClipboardChange);
 }
 
