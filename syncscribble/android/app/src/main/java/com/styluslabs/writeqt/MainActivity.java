@@ -14,6 +14,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
+import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -472,14 +473,38 @@ public class MainActivity extends SDLActivity implements View.OnTouchListener, V
     });
   }
 
-  private static Bitmap fitImage(Bitmap bmp)
+  private int exifOrientation(ImageInputStreamFactory streamfactory, String mimetype)
   {
-    int maxdim = Math.max(bmp.getWidth(), bmp.getHeight());
-    if(maxdim <= MAX_IMAGE_DIM)
-      return bmp;
-    float scale = MAX_IMAGE_DIM/(float)maxdim;
+    if(android.os.Build.VERSION.SDK_INT < 24 || !"image/jpeg".equals(mimetype))
+      return ExifInterface.ORIENTATION_NORMAL;
+    try(InputStream in = streamfactory.getStream()) {
+      return new ExifInterface(in).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+    }
+    catch(Exception e) {
+      return ExifInterface.ORIENTATION_NORMAL;
+    }
+  }
+
+  private static Bitmap fitImage(Bitmap bmp, int orientation)
+  {
     Matrix m = new Matrix();
-    m.setScale(scale, scale);
+    int maxdim = Math.max(bmp.getWidth(), bmp.getHeight());
+    if(maxdim > MAX_IMAGE_DIM) {
+      float scale = MAX_IMAGE_DIM/(float)maxdim;
+      m.setScale(scale, scale);
+    }
+    switch(orientation) {
+      case ExifInterface.ORIENTATION_FLIP_HORIZONTAL: m.postScale(-1, 1); break;
+      case ExifInterface.ORIENTATION_ROTATE_180: m.postRotate(180); break;
+      case ExifInterface.ORIENTATION_FLIP_VERTICAL: m.postScale(1, -1); break;
+      case ExifInterface.ORIENTATION_TRANSPOSE: m.postRotate(90); m.postScale(-1, 1); break;
+      case ExifInterface.ORIENTATION_ROTATE_90: m.postRotate(90); break;
+      case ExifInterface.ORIENTATION_TRANSVERSE: m.postRotate(-90); m.postScale(-1, 1); break;
+      case ExifInterface.ORIENTATION_ROTATE_270: m.postRotate(-90); break;
+      default: break;
+    }
+    if(m.isIdentity())
+      return bmp;
     Bitmap out = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
     if(out != bmp)
       bmp.recycle();
@@ -495,6 +520,7 @@ public class MainActivity extends SDLActivity implements View.OnTouchListener, V
     if(opt.outWidth <= 0 || opt.outHeight <= 0)
       return null;
     int maxdim = Math.max(opt.outWidth, opt.outHeight);
+    int orientation = exifOrientation(streamfactory, opt.outMimeType);
     opt.inJustDecodeBounds = false;
     opt.inPreferredConfig = Bitmap.Config.ARGB_8888;
     opt.inSampleSize = 1;
@@ -503,7 +529,7 @@ public class MainActivity extends SDLActivity implements View.OnTouchListener, V
     for(int attempt = 0; attempt < MAX_DECODE_ATTEMPTS; ++attempt, opt.inSampleSize *= 2) {
       try(InputStream in = streamfactory.getStream()) {
         Bitmap bmp = BitmapFactory.decodeStream(in, null, opt);
-        return bmp != null ? fitImage(bmp) : null;
+        return bmp != null ? fitImage(bmp, orientation) : null;
       }
       catch(OutOfMemoryError e) {}
     }
