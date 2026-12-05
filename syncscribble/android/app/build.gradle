@@ -18,22 +18,26 @@ android {
             }
         }
     }
-    // nightly key (CI): -PsigningStoreFile=<keystore> w/ password in env ORG_GRADLE_PROJECT_signingStorePassword;
-    //  release builds w/o signingStoreFile (e.g. local builds) use debug key
+    // Stylus Labs nightly key (~/styluslabs-nightly.jks; also used by CI for nightly builds) if Gradle property
+    //  signingStoreFile is set, w/ signingStorePasswordFile (or signingStorePassword) - e.g. in
+    //  $GRADLE_USER_HOME/gradle.properties for local builds; otherwise debug key
+    def nightlyKey = project.hasProperty('signingStoreFile')
     signingConfigs {
         nightly {
-            if(project.hasProperty('signingStoreFile')) {
+            if(nightlyKey) {
+                def pw = project.hasProperty('signingStorePasswordFile') ?
+                    file(project.property('signingStorePasswordFile')).text.trim() : project.property('signingStorePassword')
                 storeFile file(project.property('signingStoreFile'))
-                storePassword project.property('signingStorePassword')
+                storePassword pw
                 keyAlias project.findProperty('signingKeyAlias') ?: 'nightly'
-                keyPassword project.property('signingStorePassword')
+                keyPassword pw
             }
         }
     }
     buildTypes {
         release {
             // remove this to produced unsigned APK for upload to Google Play (after manually signing)
-            signingConfig project.hasProperty('signingStoreFile') ? signingConfigs.nightly : signingConfigs.debug
+            signingConfig nightlyKey ? signingConfigs.nightly : signingConfigs.debug
             // enable this for Google Play APK
             minifyEnabled false
             // to add release specific compiler flags, add cFlags or cppFlags here
@@ -44,14 +48,14 @@ android {
         }
         arm64rel {
             //initWith(buildTypes.release)
-            signingConfig signingConfigs.debug
+            signingConfig nightlyKey ? signingConfigs.nightly : signingConfigs.debug
             minifyEnabled false
             ndk {
                 abiFilters 'arm64-v8a'
             }
         }
         x86rel {
-            signingConfig signingConfigs.debug
+            signingConfig nightlyKey ? signingConfigs.nightly : signingConfigs.debug
             minifyEnabled false
             ndk {
                 abiFilters 'x86'

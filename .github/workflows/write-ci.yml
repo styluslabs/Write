@@ -87,13 +87,13 @@ jobs:
       with:
         distribution: 'zulu'
         java-version: '17'
-    # signed w/ fixed nightly key (repo secrets; local copy ~/write-nightly.jks) so nightly APKs update over each
-    #  other; w/o secrets (e.g. PR from a fork), debug key
+    # signed w/ Stylus Labs nightly key (repo secrets; local copy ~/styluslabs-nightly.jks, also used for local
+    #  builds) so nightly APKs update over each other; w/o secrets (e.g. PR from a fork), debug key
     - name: Gradle Assemble
       working-directory: syncscribble/android
       env:
-        NIGHTLY_KEYSTORE_BASE64: ${{ secrets.NIGHTLY_KEYSTORE_BASE64 }}
-        ORG_GRADLE_PROJECT_signingStorePassword: ${{ secrets.NIGHTLY_KEYSTORE_PASSWORD }}
+        NIGHTLY_KEYSTORE_BASE64: ${{ secrets.STYLUSLABS_NIGHTLY_KEYSTORE_BASE64 }}
+        ORG_GRADLE_PROJECT_signingStorePassword: ${{ secrets.STYLUSLABS_NIGHTLY_KEYSTORE_PASSWORD }}
       run: |
         if [ -n "$NIGHTLY_KEYSTORE_BASE64" ]; then
           echo "$NIGHTLY_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nightly.jks"
@@ -103,7 +103,10 @@ jobs:
           echo "::warning title=Android signing::no nightly key secrets - APK signed w/ debug key"
           ./gww assembleRelease
         fi
-        "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -i "SHA-256" || true
+        # print signing certificate (non-fatal)
+        apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1)
+        { [ -n "$apksigner" ] && "$apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -E "DN:|SHA-256"; } \
+          || echo "::warning title=Android signing::could not print APK signing certificate"
     - name: Setup tmate session
       uses: mxschmitt/action-tmate@v3
       if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.tmate }}
