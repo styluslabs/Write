@@ -2,7 +2,7 @@ apply plugin: 'com.android.application'
 //apply plugin: 'com.android.library'
 
 android {
-    compileSdkVersion 30
+    compileSdkVersion 34
     namespace 'com.styluslabs.writeqt'
     defaultConfig {
         applicationId "com.styluslabs.writeqt"
@@ -18,10 +18,22 @@ android {
             }
         }
     }
+    // nightly key (CI): -PsigningStoreFile=<keystore> w/ password in env ORG_GRADLE_PROJECT_signingStorePassword;
+    //  release builds w/o signingStoreFile (e.g. local builds) use debug key
+    signingConfigs {
+        nightly {
+            if(project.hasProperty('signingStoreFile')) {
+                storeFile file(project.property('signingStoreFile'))
+                storePassword project.property('signingStorePassword')
+                keyAlias project.findProperty('signingKeyAlias') ?: 'nightly'
+                keyPassword project.property('signingStorePassword')
+            }
+        }
+    }
     buildTypes {
         release {
             // remove this to produced unsigned APK for upload to Google Play (after manually signing)
-            signingConfig signingConfigs.debug
+            signingConfig project.hasProperty('signingStoreFile') ? signingConfigs.nightly : signingConfigs.debug
             // enable this for Google Play APK
             minifyEnabled false
             // to add release specific compiler flags, add cFlags or cppFlags here

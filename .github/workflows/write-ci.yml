@@ -87,9 +87,23 @@ jobs:
       with:
         distribution: 'zulu'
         java-version: '17'
+    # signed w/ fixed nightly key (repo secrets; local copy ~/write-nightly.jks) so nightly APKs update over each
+    #  other; w/o secrets (e.g. PR from a fork), debug key
     - name: Gradle Assemble
-      run: ./gww assembleRelease
       working-directory: syncscribble/android
+      env:
+        NIGHTLY_KEYSTORE_BASE64: ${{ secrets.NIGHTLY_KEYSTORE_BASE64 }}
+        ORG_GRADLE_PROJECT_signingStorePassword: ${{ secrets.NIGHTLY_KEYSTORE_PASSWORD }}
+      run: |
+        if [ -n "$NIGHTLY_KEYSTORE_BASE64" ]; then
+          echo "$NIGHTLY_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nightly.jks"
+          ./gww assembleRelease -PsigningStoreFile="$RUNNER_TEMP/nightly.jks"
+          rm -f "$RUNNER_TEMP/nightly.jks"
+        else
+          echo "::warning title=Android signing::no nightly key secrets - APK signed w/ debug key"
+          ./gww assembleRelease
+        fi
+        "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -i "SHA-256" || true
     - name: Setup tmate session
       uses: mxschmitt/action-tmate@v3
       if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.tmate }}
@@ -141,8 +155,9 @@ jobs:
         Untested builds of the latest code - keep backups of your documents.
 
         - Linux (x86_64): unpack and run Write/Write; Write/setup.sh creates a desktop entry
-        - Android: write-android.apk is signed w/ a key that changes w/ each build, so uninstall any other
-          version of Write first (export your documents if they are stored in Write's private folder)
+        - Android: write-android.apk installs as an update over earlier nightlies, but is signed w/ a different key
+          than official Write releases, so uninstall official Write first (export your documents if they are
+          stored in Write's private folder)
         - Windows, macOS, iOS: not built yet"
         if gh release view nightly > /dev/null 2>&1; then
           gh release edit nightly --prerelease --title "Nightly" --notes "$notes"
