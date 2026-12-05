@@ -79,6 +79,7 @@ protected:
   void zoomTo(Dim newZoom, Dim px, Dim py);
   void zoomBy(Dim s, Dim px, Dim py);
   virtual void roundZoom(Dim px, Dim py);
+  void stepZoom(int n, Dim px, Dim py);
   void zoomIn();
   void zoomOut();
   void resetZoom();

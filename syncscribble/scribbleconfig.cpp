@@ -67,6 +67,8 @@ void ScribbleConfig::init()
   // hidden option to disable back button to address accidental palm presses
   cfg["backKeyEnabled"] = 1;
   cfg["keepScreenOn"] = 0;
+  // fullscreen state is restored on startup (desktop only)
+  cfg["fullscreen"] = 0;
 
   // 1 = use Wintab instead of WM_POINTER if available; can we be sure WM_POINTER works for all USB tablets?
   cfg["useWintab"] = 1;
@@ -166,6 +168,8 @@ void ScribbleConfig::init()
 
   // page color
   cfg["pageColor"] = Color(Color::WHITE).argb();
+  // color of area outside pages
+  cfg["backgroundColor"] = Color(0xFF444444).argb();
   cfg["ruleColor"] = Color(0, 0, 0xFF, 0x9F).argb();
   // bookmark color and link color (default is blue)
   cfg["bookmarkColor"] = Color(Color::BLUE).argb();
@@ -425,7 +429,8 @@ ScribblePen* ScribbleConfig::getPen(int num)
 void ScribbleConfig::savePen(const ScribblePen& pen, int slot)
 {
   if(slot < 0) {
-    if(pens.front() == pen) return;
+    // doc config's pen list is empty until first pen is saved to it (savePenMode == 2)
+    if(!pens.empty() && pens.front() == pen) return;
     // remove any copies of pen from list
     pens.remove(pen);
     pens.push_front(pen);

@@ -237,5 +237,4 @@ protected:
   static const Dim GROW_EXTRA;  // in multiples of GROW_STEP or ruling
   static const Dim AUTOSCROLL_BORDER;
   static const Dim MIN_CURSOR_RADIUS;
-  static const Color BACKGROUND_COLOR;
 };

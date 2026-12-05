@@ -114,9 +114,17 @@ ScribbleWidget::ScribbleWidget(ScribbleView* sv) : Widget(new SvgCustomNode), sc
       //if(scribbleView->scribbleInput->multiTouchMode == INPUTMODE_ZOOM) {
       uint32_t mods = (PLATFORM_WIN || PLATFORM_LINUX) ? (event->wheel.direction >> 16) : SDL_GetModState();
       if(mods & KMOD_CTRL) {
-        Dim speed = scribbleView->cfg->Float("wheelZoomSpeed")/120.0;
+        // wheel is in 1/120 notch units: whole notches (mouse wheel) step through zoom levels; other deltas
+        //  (e.g. pinch zoom on Wacom tablet or touchpad sent as ctrl + wheel) zoom continuously
+        Dim speed = scribbleView->cfg->Float("wheelZoomSpeed");
         Point p = window()->gui()->prevFingerPos - scribbleView->screenOrigin;
-        scribbleView->zoomBy(std::pow(1.25, speed*event->wheel.y), p.x, p.y);
+        int dy = event->wheel.y;
+        if(dy != 0 && dy % 120 == 0) {
+          int nsteps = int(std::lround(speed*dy/120));
+          scribbleView->stepZoom(nsteps != 0 ? nsteps : (dy > 0 ? 1 : -1), p.x, p.y);
+        }
+        else
+          scribbleView->zoomBy(std::pow(1.25, speed*dy/120), p.x, p.y);
         scribbleView->doRefresh();
       }
       else {

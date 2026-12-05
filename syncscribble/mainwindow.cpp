@@ -368,6 +368,7 @@ void MainWindow::toggleFullscreen()
   bool fs = !actionFullscreen->isChecked();  // toggle
   platformSetFullscreen(fs);
   actionFullscreen->setChecked(fs);
+  ScribbleApp::cfg->set("fullscreen", fs);
 #if PLATFORM_IOS
   selectFirst("#ios-statusbar-bg")->setVisible(!fs);
 #endif

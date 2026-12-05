@@ -18,7 +18,7 @@ if ! command -v desktop-file-edit >/dev/null 2>&1 ; then
   echo "\nIf you would like to create a desktop entry for Write, please install the desktop-file-utils package and run this script again"
 else
   DESKTOPFILE=$SCRIPTPATH/Write.desktop
-  desktop-file-edit --set-key=Exec --set-value=$SCRIPTPATH/Write $DESKTOPFILE
+  desktop-file-edit --set-key=Exec --set-value="$SCRIPTPATH/Write %f" $DESKTOPFILE
   desktop-file-edit --set-key=Icon --set-value=$SCRIPTPATH/Write144x144.png $DESKTOPFILE
   #sudo desktop-file-install $DESKTOPFILE  # to install for all users
   desktop-file-install --dir=$HOME/.local/share/applications $DESKTOPFILE

@@ -151,20 +151,21 @@ void ScribbleView::zoomTo(Dim newZoom, Dim px, Dim py)
   doPan(px - p1.x, py - p1.y);
 }
 
+// move n zoom steps (n < 0 to zoom out) from step nearest current zoom, centered at point px, py
+void ScribbleView::stepZoom(int n, Dim px, Dim py)
+{
+  zoomStepsIdx = std::max(0, std::min(int(NUM_ZOOM_STEPS) - 1, nearestZoomStep(mZoom) + n));
+  zoomTo(zoomSteps[zoomStepsIdx], px, py);
+}
+
 void ScribbleView::zoomIn()
 {
-  if(mZoom != zoomSteps[zoomStepsIdx])
-    roundZoom(getViewWidth()/2, getViewHeight()/2);
-  if(zoomStepsIdx < NUM_ZOOM_STEPS-1)
-    zoomTo(zoomSteps[++zoomStepsIdx], getViewWidth()/2, getViewHeight()/2);
+  stepZoom(1, getViewWidth()/2, getViewHeight()/2);
 }
 
 void ScribbleView::zoomOut()
 {
-  if(mZoom != zoomSteps[zoomStepsIdx])
-    roundZoom(getViewWidth()/2, getViewHeight()/2);
-  if(zoomStepsIdx > 0)
-    zoomTo(zoomSteps[--zoomStepsIdx], getViewWidth()/2, getViewHeight()/2);
+  stepZoom(-1, getViewWidth()/2, getViewHeight()/2);
 }
 
 void ScribbleView::resetZoom()

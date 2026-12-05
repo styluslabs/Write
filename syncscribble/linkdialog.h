@@ -16,6 +16,8 @@ public:
   void accept();
 
 private:
+  void updateAcceptEnabled();
+
   ColorEditBox* penColorPicker;
   ScribbleDoc* scribbleDoc;
   TextEdit* hrefEdit;

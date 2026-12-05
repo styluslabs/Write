@@ -320,10 +320,12 @@ void appShutdown()
   SvgGui* svgGui = Application::gui;
   Painter* painter = Application::painter;
 
-  // save window state
-  auto winpos = platformGetWindowPos();
-  ScribbleApp::cfg->set("windowState", fstring("%d %d %d %d %d %d",
-      winpos.x, winpos.y, winpos.w, winpos.h, winpos.maximized, winpos.display).c_str());
+  // save window state; keep saved state if fullscreen, so leaving fullscreen after restart restores it
+  if(!ScribbleApp::cfg->Bool("fullscreen")) {
+    auto winpos = platformGetWindowPos();
+    ScribbleApp::cfg->set("windowState", fstring("%d %d %d %d %d %d",
+        winpos.x, winpos.y, winpos.w, winpos.h, winpos.maximized, winpos.display).c_str());
+  }
 
   delete scribbleApp;
   ScribbleApp::app = NULL;

@@ -17,7 +17,6 @@ const Dim ScribbleArea::GROW_TRIGGER = 1.625;  // in multiples of GROW_STEP or r
 const Dim ScribbleArea::GROW_EXTRA = 2.5;  // in multiples of GROW_STEP or ruling
 const Dim ScribbleArea::AUTOSCROLL_BORDER = 60;
 const Dim ScribbleArea::MIN_CURSOR_RADIUS = 2;
-const Color ScribbleArea::BACKGROUND_COLOR = 0xFF444444;
 
 Image* ScribbleArea::watermark = NULL;
 
@@ -2574,9 +2573,11 @@ void ScribbleArea::drawWatermark(Painter* painter, Page* page, const Rect& dirty
 //  boundaries from some stuff being antialiased but other stuff not, non-pixel aligned boundaries, etc.
 void ScribbleArea::drawImage(Painter* painter, const Rect& dirty)
 {
-  // draw the gray background
+  // draw the gray background; not inverted if invert colors enabled (Painter XORs all colors w/ colorXorMask)
+  Color bgcolor = Color::fromArgb(cfg->Int("backgroundColor"));
+  bgcolor.color ^= painter->currState().colorXorMask;
   painter->setAntiAlias(false);
-  painter->fillRect(dirty, BACKGROUND_COLOR);
+  painter->fillRect(dirty, bgcolor);
   painter->setAntiAlias(true);
 
   // handle special case of dirty rect limited to current page

@@ -63,6 +63,8 @@ LinkDialog::LinkDialog(ScribbleDoc* sd) : Dialog(createDialogNode()), scribbleDo
   setTitle(_("Create Link"));
   acceptBtn = addButton(_("OK"), [this](){ accept(); });
   cancelBtn = addButton(_("Cancel"), [this](){ finish(CANCELLED); });
+  hrefEdit->onChanged = [this](const char*){ updateAcceptEnabled(); };
+  updateAcceptEnabled();
   // I don't think we want this, because on-screen keyboard could block part of dialog
   //focusedWidget = hrefEdit;
 }
@@ -74,6 +76,13 @@ void LinkDialog::bookmarkSelected(Element* b)
     hrefEdit->setText(("#" + id).c_str());
   else
     hrefEdit->setText("");  //"<bookmark>"
+  updateAcceptEnabled();
+}
+
+// OK (and Enter) disabled until URL entered or bookmark chosen
+void LinkDialog::updateAcceptEnabled()
+{
+  acceptBtn->setEnabled(!hrefEdit->text().empty() || bookmarkSelect->bookmarkHit);
 }
 
 void LinkDialog::accept()

@@ -272,6 +272,8 @@ void ScribbleApp::init()
   win->setupUI(this);
   // add window to SvgGui
   gui->showWindow(win, NULL, false);
+  if(!PLATFORM_MOBILE && cfg->Bool("fullscreen"))
+    win->toggleFullscreen();
 
   penToolbar = static_cast<PenToolbar*>(win->penToolbarAutoAdj->contents);
   penToolbar->onChanged = [this](int c){ penChanged(c); };
