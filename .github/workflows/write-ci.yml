@@ -37,7 +37,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: release-22_04-tgz
-        path: syncscribble/Release/*.tar.gz
+        path: syncscribble/build/Release/*.tar.gz
 
   windows-build:
     # disabled until winmain.cpp has been built and tested on Windows; when enabling, add to nightly's needs
@@ -66,7 +66,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: release-win64-zip
-        path: syncscribble/Release/*.zip
+        path: syncscribble/build/Release/*.zip
 
   android-build:
     runs-on: ubuntu-latest

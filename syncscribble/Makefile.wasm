@@ -29,11 +29,11 @@ ifneq ($(DEBUG), 0)
   CFLAGS += -O0 -g
   # rdynamic needed to get backtrace symbols from, e.g., catchsegv
   LDFLAGS += -O0 -g
-  BUILDDIR ?= EmDebug
+  BUILDDIR ?= build/EmDebug
 else
   CFLAGS += -O2 -DNDEBUG
   LDFLAGS += -O2
-  BUILDDIR ?= EmRelease
+  BUILDDIR ?= build/EmRelease
 endif
 
 # project independent stuff

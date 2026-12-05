@@ -22,10 +22,10 @@ ifneq ($(DEBUG), 0)
 	CFLAGS += -O0 -g
 	# rdynamic needed to get backtrace symbols from, e.g., catchsegv
 	LDFLAGS += -rdynamic
-	BUILDDIR ?= MacDebug
+	BUILDDIR ?= build/MacDebug
 else
 	CFLAGS += -O2 -DNDEBUG
-	BUILDDIR ?= MacRelease
+	BUILDDIR ?= build/MacRelease
 endif
 
 ifneq ($(TOPDIR),)

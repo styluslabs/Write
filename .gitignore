@@ -1,0 +1,21 @@
+# build output (BUILDDIR in syncscribble/Makefile.*: build/Debug, build/Release, build/EmRelease, ...)
+/syncscribble/build/
+/syncscribble/.zsign_cache/
+
+# Android (Gradle, ndk-build)
+/syncscribble/android/.gradle/
+/syncscribble/android/build/
+/syncscribble/android/app/build/
+/syncscribble/android/app/.cxx/
+/syncscribble/android/**/obj/
+/syncscribble/android/local.properties
+*.apk
+*.idsig
+
+# tools and editors
+compile_commands.json
+.cache/
+.vs/
+*.user
+*.autosave
+.DS_Store

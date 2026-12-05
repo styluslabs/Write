@@ -41,7 +41,7 @@
 		EF5D42D8240F4B8500BA10F4 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
 		EF5D42D9240F4B8500BA10F4 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		EF5D42E5240F4BD100BA10F4 /* libSDL2.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libSDL2.a; path = ../../styluslabs/SDL/Release/libSDL2.a; sourceTree = "<group>"; };
-		EF5D42E7240F4BEF00BA10F4 /* libWrite.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libWrite.a; path = ../../styluslabs/syncscribble/Release/libWrite.a; sourceTree = "<group>"; };
+		EF5D42E7240F4BEF00BA10F4 /* libWrite.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libWrite.a; path = ../../styluslabs/syncscribble/build/Release/libWrite.a; sourceTree = "<group>"; };
 		EF5D42EB240F507500BA10F4 /* LaunchView.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = LaunchView.xib; sourceTree = "<group>"; };
 		EF5D42ED240F572000BA10F4 /* dummy.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = dummy.cpp; sourceTree = "<group>"; };
 		EF5D42EF240F605700BA10F4 /* DroidSansFallback.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = DroidSansFallback.ttf; path = ../../styluslabs/scribbleres/fonts/DroidSansFallback.ttf; sourceTree = "<group>"; };
@@ -368,7 +368,7 @@
 					"@executable_path/Frameworks",
 				);
 				LIBRARY_SEARCH_PATHS = (
-					/Users/mwhite/styluslabs/syncscribble/IAPRelease,
+					/Users/mwhite/styluslabs/syncscribble/build/IAPRelease,
 					/Users/mwhite/styluslabs/SDL/Release,
 				);
 				MARKETING_VERSION = 1.6.1;
@@ -402,7 +402,7 @@
 					"@executable_path/Frameworks",
 				);
 				LIBRARY_SEARCH_PATHS = (
-					/Users/mwhite/styluslabs/syncscribble/IAPRelease,
+					/Users/mwhite/styluslabs/syncscribble/build/IAPRelease,
 					/Users/mwhite/styluslabs/SDL/Release,
 				);
 				MARKETING_VERSION = 1.6.1;

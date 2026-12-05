@@ -101,10 +101,11 @@ ifneq ($(SIM), 0)
   BUILDDIR := Sim$(BUILDDIR)
 endif
 
-# keep Linux cross build separate from native Linux build in Debug/, Release/
+# keep Linux cross build separate from native Linux build in build/Debug/, build/Release/
 ifneq ($(UNAME_S), Darwin)
   BUILDDIR := Ios$(BUILDDIR)
 endif
+BUILDDIR := build/$(BUILDDIR)
 
 SANITIZE ?= 0
 ifneq ($(SANITIZE), 0)

@@ -87,7 +87,8 @@ void setupResources()
   FSPath fontpath(Application::appDir);
   FSPath sansPath = fontpath.child("Roboto-Regular.ttf");
   if(!sansPath.exists()) {
-     fontpath = FSPath(Application::appDir, "../../scribbleres/fonts/");
+     // dev build: executable in syncscribble/build/<config>/
+     fontpath = FSPath(Application::appDir, "../../../scribbleres/fonts/");
      sansPath = fontpath.child("Roboto-Regular.ttf");
   }
   FSPath fallbackPath = fontpath.child("DroidSansFallback.ttf");

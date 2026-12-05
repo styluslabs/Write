@@ -29,12 +29,13 @@ DEBUG ?= 0
 ifneq ($(DEBUG), 0)
   CFLAGS += /Od /Zi
   LDFLAGS += /DEBUG
-  BUILDDIR ?= Debug
+  # backslash: cmd.exe recipes (copy, move, rmdir) use $(BUILDDIR) unquoted, where / could be read as a switch
+  BUILDDIR ?= build\Debug
 else
   # /GL + /LTCG for dist?
   CFLAGS += /O2 /Zi /DNDEBUG
   LDFLAGS += /DEBUG /INCREMENTAL:NO /OPT:REF /OPT:ICF
-  BUILDDIR ?= Release
+  BUILDDIR ?= build\Release
 endif
 
 # disable optimizations which make profiling difficult, esp. inlining

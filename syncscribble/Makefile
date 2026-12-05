@@ -1,6 +1,6 @@
 # cross-platform C/C++ makefile for Write
 # - platform-specific, project-independent stuff moved to Makefile.msvc, .ios, .unix
-# - generates files in ./Release (default) or ./Debug (with DEBUG=1 passed to make)
+# - generates files in ./build/Release (default) or ./build/Debug (with DEBUG=1 passed to make)
 # - while it is tempting to try to move generic code to a shared file, the complete make file
 #   is part of a project and should be included with it
 # useful ref: https://www.gnu.org/software/make/manual/html_node/Quick-Reference.html
@@ -260,8 +260,8 @@ else ifneq ($(EMSDK),)
 # Emscripten
 
 # platform layer: ugui/platforms/wasmmain.cpp (requires JSPI); HTTP via fetch(); SW rendering only
-# - `source ~/emsdk/emsdk_env.sh` then `make` builds EmRelease/Write.html (+ .js, .wasm); serve w/ any web
-#  server, e.g. `python3 -m http.server -d EmRelease`, and open /Write.html
+# - `source ~/emsdk/emsdk_env.sh` then `make` builds build/EmRelease/Write.html (+ .js, .wasm); serve w/ any web
+#  server, e.g. `python3 -m http.server -d build/EmRelease`, and open /Write.html
 SOURCES += \
   ../ugui/platforms/wasmmain.cpp \
   ../ugui/platforms/http_fetch.cpp
