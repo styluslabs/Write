@@ -80,6 +80,8 @@ jobs:
         fetch-depth: 0
     - name: Checkout submodules
       run: git submodule update --init stb pugixml miniz nanovgXC ulib usvg ugui
+    - name: Install NDK
+      run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install 'ndk;27.3.13750724'
     - name: Setup JDK
       uses: actions/setup-java@v4
       with:

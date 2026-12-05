@@ -57,7 +57,8 @@ android {
             path 'src/main/jni/Android.mk'
         }
     }
-    ndkVersion '26.3.11579264'
+    // same NDK as ~/maps/explore (ANDROID_NDK_VERSION in its Makefile); also in gww --install-sdk and write-ci.yml
+    ndkVersion '27.3.13750724'
 
 
     lintOptions {
