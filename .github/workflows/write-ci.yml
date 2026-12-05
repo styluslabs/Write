@@ -11,7 +11,12 @@ on:
     branches: [ "master" ]
   pull_request:
     branches: [ "master" ]
-  workflow_dispatch:
+  workflow_dispatch:  # for manual run
+    inputs:
+      tmate:
+        description: Setup tmate ssh access (after the build/tests, even if they failed)
+        type: boolean
+        default: false
 
 jobs:
   linux-build:
@@ -31,7 +36,7 @@ jobs:
       run: make -j$(nproc) DEBUG=0 real_tgz
     - name: Setup tmate session
       uses: mxschmitt/action-tmate@v3
-      if: ${{ failure() }}
+      if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.tmate }}
       timeout-minutes: 15
     - name: Upload release tgz
       uses: actions/upload-artifact@v4
@@ -57,10 +62,9 @@ jobs:
       shell: cmd
       working-directory: syncscribble
       run: ..\make.exe SHELL=cmd.exe DEBUG=0 zip
-    # SSH session to debug workflow
     - name: Setup tmate session
       uses: mxschmitt/action-tmate@v3
-      if: ${{ failure() }}
+      if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.tmate }}
       timeout-minutes: 15
     - name: Upload release ZIP
       uses: actions/upload-artifact@v4
@@ -86,7 +90,7 @@ jobs:
       working-directory: syncscribble/android
     - name: Setup tmate session
       uses: mxschmitt/action-tmate@v3
-      if: ${{ failure() }}
+      if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.tmate }}
       timeout-minutes: 15
     - name: Upload release APK
       uses: actions/upload-artifact@v4

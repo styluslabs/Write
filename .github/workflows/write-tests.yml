@@ -11,7 +11,12 @@ on:
     branches: [ "master" ]
   pull_request:
     branches: [ "master" ]
-  workflow_dispatch:
+  workflow_dispatch:  # for manual run
+    inputs:
+      tmate:
+        description: Setup tmate ssh access (after the build/tests, even if they failed)
+        type: boolean
+        default: false
 
 jobs:
   linux-test:
@@ -61,3 +66,7 @@ jobs:
         name: writetest-report
         path: syncscribble/build/Debug/testout/
         if-no-files-found: ignore
+    - name: Setup tmate session
+      uses: mxschmitt/action-tmate@v3
+      if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.tmate }}
+      timeout-minutes: 15
