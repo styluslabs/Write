@@ -1,9 +1,48 @@
 # cross-platform C/C++ makefile for Write
-# - platform-specific, project-independent stuff moved to Makefile.msvc, .ios, .unix
+# - platform-specific, project-independent stuff is in shared fragments in ../ulib/make (unix.mk, msvc.mk,
+#  ios.mk, mac.mk, wasm.mk; see shared.mk); Android uses ndk-build instead
 # - generates files in ./build/Release (default) or ./build/Debug (with DEBUG=1 passed to make)
-# - while it is tempting to try to move generic code to a shared file, the complete make file
-#   is part of a project and should be included with it
 # useful ref: https://www.gnu.org/software/make/manual/html_node/Quick-Reference.html
+
+ifeq ($(OS),Windows_NT)
+  PLATFORM = windows
+else ifneq ($(MACOS),)
+  # pass MACOS=1 to make to force macOS build (instead of default of iOS on mac)
+  PLATFORM = mac
+else ifneq ($(XPC_FLAGS)$(IOS),)
+  # XPC_FLAGS seems to be defined on macOS; pass IOS=1 to cross build on Linux - see ulib/make/ios.mk
+  PLATFORM = ios
+else ifneq ($(BUILD_SHARED_LIBRARY),)
+  PLATFORM = android
+else ifneq ($(EMSDK),)
+  PLATFORM = wasm
+else
+  PLATFORM = linux
+endif
+
+# build dir for each platform (Windows and Linux use default build/Debug, build/Release)
+ifeq ($(PLATFORM),mac)
+  DEBUG ?= 0
+  BUILDDIR ?= build/Mac$(if $(filter 0,$(DEBUG)),Release,Debug)
+else ifeq ($(PLATFORM),ios)
+  # iOS builds are debug builds by default; Linux cross build is kept separate from native build w/ Ios prefix
+  DEBUG ?= 1
+  BUILDDIR ?= build/$(if $(filter Darwin,$(shell uname -s)),,Ios)$(if $(filter-out 0,$(SIM)),Sim)$(if $(filter-out 0,$(IAP)),IAP)$(if $(filter 0,$(DEBUG)),Release,Debug)
+else ifeq ($(PLATFORM),wasm)
+  DEBUG ?= 0
+  BUILDDIR ?= build/Em$(if $(filter 0,$(DEBUG)),Release,Debug)
+endif
+
+# if source contains ../ paths, this should be the <current> directory; if ../../, <parent>/<current>; etc.
+# - this ensures object files remain under build directory
+TOPDIR = syncscribble
+EXCEPTIONS = 0
+WARN_FLAGS = -Wshadow -Wno-unused-parameter -Wno-unused-function -Wno-unused
+
+# ndk-build's my-dir (LOCAL_PATH below) needs this Makefile to be the last one read
+ifneq ($(PLATFORM),android)
+  include ../ulib/make/shared.mk
+endif
 
 TARGET = Write
 # build application.cpp first since that contains impl. for single header libraries
@@ -66,11 +105,6 @@ SOURCES += \
   ../miniz/miniz_tdef.c \
   ../miniz/miniz_tinfl.c
 
-
-# if source contains ../ paths, this should be the <current> directory; if ../../, <parent>/<current>; etc.
-# - this ensures object files remain under build directory
-TOPDIR = syncscribble
-
 # -I and -isystem include paths
 INC = . .. ../nanovgXC/src ../nanovgXC/glad
 INCSYS = ../pugixml/src ../stb
@@ -85,13 +119,11 @@ APPVERSION := $(MAJORVER).$(MINORVER).$(GITCOUNT)
 DEFS = PUGIXML_NO_XPATH PUGIXML_NO_EXCEPTIONS
 # git rev is only passed to the source that uses it (see end of file)
 REV_DEFS = SCRIBBLE_REV_NUMBER="$(GITREV)"
-OBJEXT = o
 
-# release packages: no UI automation, and source w/ version info is always rebuilt (FORCE), which also forces
-#  relink, so an executable from a dev build (w/ automation, or w/ old git rev) is never packaged
-PACKAGE_GOALS = tgz real_tgz zip msi dmg ipa
-ifneq ($(filter $(PACKAGE_GOALS),$(MAKECMDGOALS)),)
-  PACKAGE_BUILD = 1
+# release packages (PACKAGE_BUILD, see ulib/make/shared.mk): no UI automation, and source w/ version info is
+#  always rebuilt (FORCE), which also forces relink, so an executable from a dev build (w/ automation, or w/ old
+#  git rev) is never packaged
+ifneq ($(PACKAGE_BUILD),)
   AUTOMATION = 0
 endif
 # UI automation (`Write --automation`, see automation.cpp): desktop dev builds only (pass AUTOMATION=0 to
@@ -102,8 +134,7 @@ AUTOMATION_SOURCES = ../ugui/uidriver.cpp automation.cpp
 PACKAGE_CHECK = if grep -q "UI automation: reading commands" $(TGT); then echo "error: $(TGT) includes UI automation"; exit 1; fi
 
 
-ifeq ($(OS),Windows_NT)
-# Windows
+ifeq ($(PLATFORM),windows)
 
 # platform layer: ugui/platforms/winmain.cpp; Wintab (Wacom helper code) in windows/
 SOURCES += \
@@ -114,9 +145,9 @@ SOURCES += \
 ifneq ($(AUTOMATION), 0)
   SOURCES += $(AUTOMATION_SOURCES)
 endif
-OBJEXT = obj
 
 RESOURCES = windows/resources.rc
+RCFLAGS = /DVERSIONSTR=\"$(APPVERSION)\" /DVERSIONCSV="$(MAJORVER),$(MINORVER),$(GITCOUNT),0"
 DEFS += SVGGUI_NO_SDL SCRIBBLE_TEST_PATH="\"$(CURDIR)/../scribbletest\""
 DEFS += _USE_MATH_DEFINES UNICODE NOMINMAX FONS_WPATH
 
@@ -148,10 +179,9 @@ DISTRES = \
 # installer
 WXS = windows\InstallWrite.wxs
 
-include Makefile.msvc
+include ../ulib/make/msvc.mk
 
-else ifneq ($(MACOS),)
-# pass MACOS=1 to make to force macOS build (instead of default of iOS on mac)
+else ifeq ($(PLATFORM),mac)
 
 APPDIR = Write.app
 SOURCES += macos/macoshelper.m ../nanovgXC/glad/glad.c
@@ -174,10 +204,9 @@ DISTRES = \
 # copied to root of dmg
 DMGRES = ../scribbleres/macos/Readme.txt
 
-include Makefile.mac
+include ../ulib/make/mac.mk
 
-else ifneq ($(XPC_FLAGS)$(IOS),)
-# iOS (XPC_FLAGS seems to be defined on macOS; pass IOS=1 to cross build on Linux - see Makefile.ios)
+else ifeq ($(PLATFORM),ios)
 
 # platform layer: ugui/platforms/iosApp.mm (app's main() and UIApplication delegate)
 SOURCES += ios/ioshelper.m ../ugui/platforms/iosApp.mm
@@ -185,6 +214,8 @@ DEFS += SVGGUI_NO_SDL GLES_SILENCE_DEPRECATION
 XIB = ios/LaunchView.xib
 # app store now requires app icon be in an asset catalog
 XCASSETS = ../scribbleres/Assets.xcassets
+# Linux cross build (no actool): app icons generated from this
+ICON1024 = ../scribbleres/Assets.xcassets/AppIcon.appiconset/AppIcon1024x1024.png
 IOSRES = \
   ../scribbleres/fonts/SanFranciscoDisplay-Regular.otf \
   ../scribbleres/fonts/DroidSansFallback.ttf \
@@ -228,10 +259,9 @@ else
   PLISTENV += PRODUCT_BUNDLE_IDENTIFIER=com.styluslabs.write3
 endif
 
-include Makefile.ios
+include ../ulib/make/ios.mk
 
-else ifneq ($(BUILD_SHARED_LIBRARY),)
-# Android
+else ifeq ($(PLATFORM),android)
 # ./start_gradle assembleRelease && cp app/build/outputs/apk/release/app-release.apk . && ./resignapk.sh app-release.apk ~/styluslabs.keystore && mv signed_app-release.apk write300.apk
 
 LOCAL_PATH := $(call my-dir)
@@ -256,8 +286,7 @@ LOCAL_LDLIBS := -lGLESv3 -lEGL -llog -ljnigraphics -landroid
 
 include $(BUILD_SHARED_LIBRARY)
 
-else ifneq ($(EMSDK),)
-# Emscripten
+else ifeq ($(PLATFORM),wasm)
 
 # platform layer: ugui/platforms/wasmmain.cpp (requires JSPI); HTTP via fetch(); SW rendering only
 # - `source ~/emsdk/emsdk_env.sh` then `make` builds build/EmRelease/Write.html (+ .js, .wasm); serve w/ any web
@@ -266,15 +295,19 @@ SOURCES += \
   ../ugui/platforms/wasmmain.cpp \
   ../ugui/platforms/http_fetch.cpp
 DEFS += SVGGUI_NO_SDL PLATFORM_HTTP_BACKEND
-DEBUG ?= 0
+# JSPI: main() (and anything called from it) can suspend while awaiting a JS Promise - see wasmmain.cpp
+LDFLAGS += -sJSPI -sMAX_WEBGL_VERSION=2 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1MB -sEXPORTED_FUNCTIONS=_main,_malloc,_free
+LDFLAGS += -sEXPORTED_RUNTIME_METHODS=HEAPU8,UTF8ToString,stringToNewUTF8
+LDFLAGS += --shell-file ../ugui/platforms/wasmshell.html
 # files in /app (appDir) in Emscripten's in-memory FS
 EMBED_FILES = \
   ../scribbleres/fonts/Roboto-Regular.ttf@/app/Roboto-Regular.ttf \
   ../scribbleres/Intro.svg@/app/Intro.svg
 
-include Makefile.wasm
+include ../ulib/make/wasm.mk
 
 else
+# Linux
 
 SOURCES += ../nanovgXC/glad/glad.c
 # HTTP(S) client: libcurl (loaded at runtime, so not a hard dependency); http_unet.cpp (plain HTTP) is fallback
@@ -285,6 +318,7 @@ MAIN_SOURCES = ../ugui/platforms/linuxmain.cpp
 ifneq ($(AUTOMATION), 0)
   MAIN_SOURCES += $(AUTOMATION_SOURCES)
 endif
+SOURCES += $(MAIN_SOURCES)
 # `make test` builds and runs WriteTest, which runs tests using a headless platform layer
 TEST_TARGET = WriteTest
 TEST_SOURCES = \
@@ -308,7 +342,14 @@ REDRAWCHECK_SOURCES = \
   ../scribbletest/redrawcheck.cpp \
   ../scribbletest/imagecompare.cpp
 DEFS += SVGGUI_NO_SDL SCRIBBLE_TEST_PATH='"$(CURDIR)/../scribbletest"'
-DEBUG ?= 0
+# test and redrawcheck executables: objects built by unix.mk (EXTRA_SOURCES), rules below
+EXTRA_SOURCES = $(TEST_SOURCES) $(REDRAWCHECK_SOURCES)
+EXTRA_TGTS = $(TEST_TGT) $(REDRAWCHECK_TGT)
+# ASan and UBSan by default for debug build
+ifneq ($(DEBUG), 0)
+  ASAN ?= 1
+  UBSAN ?= 1
+endif
 #~ USE_SYSTEM_SDL ?= 0
 #~ ifneq ($(USE_SYSTEM_SDL),0)
 #~   # Linux - pass `USE_SYSTEM_SDL=1` to use the system SDL2 (via pkg-config Makefile.unix)
@@ -326,12 +367,13 @@ DEBUG ?= 0
 #~ endif
 
 # must use this instead of just -lpthread so the defines needed by force_glibc.h are created
-CFLAGS = -pthread
+CFLAGS += -pthread
 # X11 and Xi needed for linuxtablet.c
 LIBS += -pthread -ldl -lX11 -lXi -lXext -lXcursor -lXrandr -lOpenGL -lGLX
 
 # distribution package
 TGZ = write$(GITCOUNT).tar.gz
+TGZ_FOLDER = Write
 DISTRES = \
   ../scribbleres/fonts/Roboto-Regular.ttf \
   ../scribbleres/fonts/DroidSansFallback.ttf \
@@ -341,7 +383,35 @@ DISTRES = \
   ../scribbleres/linux/setup.sh \
   ../scribbleres/linux/INSTALL
 
-include Makefile.unix
+include ../ulib/make/unix.mk
+
+# WriteTest: app objects w/o platform layer (MAIN_SOURCES) + TEST_SOURCES
+COMMON_OBJ = $(filter-out $(patsubst %,$(OBJDIR)/%.o,$(basename $(MAIN_SOURCES))),$(OBJ))
+TEST_OBJ = $(patsubst %,$(OBJDIR)/%.o,$(basename $(TEST_SOURCES)))
+REDRAWCHECK_OBJ = $(patsubst %,$(OBJDIR)/%.o,$(basename $(REDRAWCHECK_SOURCES)))
+TEST_TGT = $(BUILDDIR)/$(TEST_TARGET)
+REDRAWCHECK_TGT = $(BUILDDIR)/$(REDRAWCHECK_TARGET)
+
+.PHONY: tgz test test_build redrawcheck
+
+$(TEST_TGT): $(COMMON_OBJ) $(TEST_OBJ)
+	$(LD) -o $@ $^ $(LDFLAGS) $(LIBS) $(TEST_LIBS)
+
+test_build: $(TEST_TGT)
+
+test: $(TEST_TGT)
+	$(TEST_TGT)
+
+$(REDRAWCHECK_TGT): $(OBJ) $(REDRAWCHECK_OBJ)
+	$(LD) -o $@ $^ $(LDFLAGS) $(LIBS)
+
+redrawcheck: $(REDRAWCHECK_TGT)
+
+# release package: build real_tgz in chroot (old glibc for compatibility)
+tgz:
+	sudo mount --bind $${HOME}/styluslabs $${HOME}/build-chroot$${HOME}/styluslabs/
+	sudo chroot --userspec=$${USER}:$${USER} $${HOME}/build-chroot/ /bin/bash -c "cd $${HOME}/styluslabs/syncscribble && make DEBUG=0 BUILDDIR=build/LinuxRel real_tgz"
+	sudo umount $${HOME}/build-chroot$${HOME}/styluslabs
 
 # chroot build enviroment for Linux releases (.symver trick is no longer viable):
 
@@ -358,7 +428,7 @@ include Makefile.unix
 endif
 
 # Android (ndk-build) sets these defines globally instead
-ifneq ($(OBJDIR),)
+ifneq ($(PLATFORM),android)
 $(OBJDIR)/scribbleapp.$(OBJEXT): DEFS += $(REV_DEFS)
 ifneq ($(PACKAGE_BUILD),)
 $(OBJDIR)/scribbleapp.$(OBJEXT): FORCE
