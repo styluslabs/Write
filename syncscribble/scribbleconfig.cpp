@@ -152,7 +152,7 @@ void ScribbleConfig::init()
   cfg["screenDPI"] = 0;
   // use sRGB color space properly if set - i.e. perform blending in linear space and convert back to sRGB
   cfg["sRGB"] = 1;
-  // for testing and debugging: XOR'd w/ flags passed to Painter() (Painter::CreateFlags in ulib/painter.h), e.g.
+  // for testing and debugging: XOR'd w/ flags passed to Painter() (Painter::CreateFlags in usvg/painter.h), e.g.
   //  64 = SW_NO_XC, 512 = PAINT_DEBUG_GL
   cfg["nvgGlFlags"] = 0;
   cfg["glRender"] = 1;  // we'll try GL on first run

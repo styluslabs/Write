@@ -2,7 +2,7 @@
 
 #include <deque>
 #include <memory>
-#include "ulib/painter.h"
+#include "usvg/painter.h"
 #include "scribbleconfig.h"
 #include "scribblemode.h"
 #include "scribbleinput.h"

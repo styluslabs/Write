@@ -91,10 +91,10 @@ SOURCES += \
   ../ugui/platforms/http_unet.cpp
 
 SOURCES += \
-  ../ulib/geom.cpp \
-  ../ulib/image.cpp \
-  ../ulib/path2d.cpp \
-  ../ulib/painter.cpp \
+  ../usvg/geom.cpp \
+  ../usvg/image.cpp \
+  ../usvg/path2d.cpp \
+  ../usvg/painter.cpp \
   ../usvg/svgnode.cpp \
   ../usvg/svgstyleparser.cpp \
   ../usvg/svgparser.cpp \

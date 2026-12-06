@@ -1,7 +1,7 @@
 #pragma once
 
 #include "pugixml.hpp"
-#include "ulib/painter.h"
+#include "usvg/painter.h"
 #include "ugui/widgets.h"
 #include "basics.h"
 #include "application.h"

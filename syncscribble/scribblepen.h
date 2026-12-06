@@ -1,7 +1,7 @@
 #pragma once
 
 #include "basics.h"
-#include "ulib/painter.h"
+#include "usvg/painter.h"
 
 class ScribblePen
 {
