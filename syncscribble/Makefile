@@ -332,6 +332,7 @@ TEST_SOURCES = \
   ../scribbletest/filetest.cpp \
   ../scribbletest/textedittest.cpp \
   ../scribbletest/strokebuildertest.cpp \
+  ../scribbletest/svgtest.cpp \
   ../scribbletest/testmain.cpp \
   $(AUTOMATION_SOURCES)
 TEST_LIBS = -lEGL
