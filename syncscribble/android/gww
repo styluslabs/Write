@@ -31,4 +31,7 @@ if [ ! -f ./gradlew ]; then
 fi
 
 [ -z "$ANDROID_HOME" ] && export ANDROID_HOME="$HOME/android-sdk"
-./gradlew "$@"
+# version code: 24 (codes 1 - 24 were set by hand) + number of v* tags reachable from HEAD; name: e.g. v3.1, or the
+#  commit hash before the first v* tag (see ulib/make/version.mk; same VERSION_CODE_BASE as ../Makefile)
+./gradlew "$@" -Papp_versioncode=$((24 + $(git tag -l --merged HEAD 'v*' | wc -l))) \
+  -Papp_versionname=$(git describe --tags --match 'v*' --dirty --always)

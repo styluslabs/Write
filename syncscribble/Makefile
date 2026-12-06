@@ -39,9 +39,15 @@ TOPDIR = syncscribble
 EXCEPTIONS = 0
 WARN_FLAGS = -Wshadow -Wno-unused-parameter -Wno-unused-function -Wno-unused
 
-# ndk-build's my-dir (LOCAL_PATH below) needs this Makefile to be the last one read
+# version from git tags (GIT_REV, GIT_DESCRIBE, VERSION_CODE, APP_VERSION, ...; see ulib/make/version.mk): version
+#  codes 1 - 24 were set by hand (last: 3.0.24), so releases (v* tags) count from 24; keep in sync w/ android/gww
+VERSION_CODE_BASE = 24
+
+# ndk-build's my-dir (LOCAL_PATH below) needs this Makefile to be the last one read (version.mk is included there
+#  after my-dir)
 ifneq ($(PLATFORM),android)
   include ../ulib/make/shared.mk
+  include ../ulib/make/version.mk
 endif
 
 TARGET = Write
@@ -109,16 +115,10 @@ SOURCES += \
 INC = . .. ../nanovgXC/src ../nanovgXC/glad
 INCSYS = ../pugixml/src ../stb
 
-MAJORVER := 3
-MINORVER := 1
-#HGREV := $(shell hg id -n)
-GITREV := $(shell git rev-parse --short HEAD || wsl git rev-parse --short HEAD)
-GITCOUNT := $(shell git rev-list --count HEAD || wsl git rev-list --count HEAD)
-APPVERSION := $(MAJORVER).$(MINORVER).$(GITCOUNT)
 # defines for pugixml config instead of forking whole repo; use external STB libs in nanovg
 DEFS = PUGIXML_NO_XPATH PUGIXML_NO_EXCEPTIONS
 # git rev is only passed to the source that uses it (see end of file)
-REV_DEFS = SCRIBBLE_REV_NUMBER="$(GITREV)"
+REV_DEFS = SCRIBBLE_REV_NUMBER="$(GIT_REV)"
 
 # release packages (PACKAGE_BUILD, see ulib/make/shared.mk): no UI automation, and source w/ version info is
 #  always rebuilt (FORCE), which also forces relink, so an executable from a dev build (w/ automation, or w/ old
@@ -147,7 +147,7 @@ ifneq ($(AUTOMATION), 0)
 endif
 
 RESOURCES = windows/resources.rc
-RCFLAGS = /DVERSIONSTR=\"$(APPVERSION)\" /DVERSIONCSV="$(MAJORVER),$(MINORVER),$(GITCOUNT),0"
+RCFLAGS = /DVERSIONSTR=\"$(GIT_DESCRIBE)\" /DVERSIONCSV="$(VERSION_CSV)"
 DEFS += SVGGUI_NO_SDL SCRIBBLE_TEST_PATH="\"$(CURDIR)/../scribbletest\""
 DEFS += _USE_MATH_DEFINES UNICODE NOMINMAX FONS_WPATH
 
@@ -169,8 +169,8 @@ LIBS = \
 FORCECPP = ../layout/layout.obj
 
 # distribution package
-MSIFILE = write-$(GITREV).msi
-ZIPFILE = write-$(GITREV).zip
+MSIFILE = write-$(GIT_REV).msi
+ZIPFILE = write-$(GIT_REV).zip
 ZIPDIR = Write
 DISTRES = \
   ..\scribbleres\fonts\Roboto-Regular.ttf \
@@ -221,7 +221,7 @@ IOSRES = \
   ../scribbleres/fonts/DroidSansFallback.ttf \
   ../scribbleres/Intro.svg
 INFOPLIST = ios/Info.plist
-PLISTENV = CURRENT_PROJECT_VERSION=1.5 MARKETING_VERSION=1.5
+PLISTENV = CURRENT_PROJECT_VERSION=$(VERSION_CODE) MARKETING_VERSION=1.5
 
 # Xcode generated provisioning profile for free account is per-app and expires every 7 days; w/ paid account, 1-year profile w/ all apps (com.styluslabs.*) can be generated
 # For signing, we expect a valid .xcent file - the value for com.apple.developer.team-identifier can be found under the "Organizational Unit" field in "Get Info" for the iPhone Developer certificate in the Keychain Access app
@@ -265,6 +265,7 @@ else ifeq ($(PLATFORM),android)
 # ./start_gradle assembleRelease && cp app/build/outputs/apk/release/app-release.apk . && ./resignapk.sh app-release.apk ~/styluslabs.keystore && mv signed_app-release.apk write300.apk
 
 LOCAL_PATH := $(call my-dir)
+include $(LOCAL_PATH)/../ulib/make/version.mk
 include $(CLEAR_VARS)
 
 # platform layer: ugui/platforms/androidApp.cpp + ugui/platforms/android/ (Java)
@@ -372,7 +373,7 @@ CFLAGS += -pthread
 LIBS += -pthread -ldl -lX11 -lXi -lXext -lXcursor -lXrandr -lOpenGL -lGLX
 
 # distribution package
-TGZ = write$(GITCOUNT).tar.gz
+TGZ = write-$(GIT_DESCRIBE).tar.gz
 TGZ_FOLDER = Write
 DISTRES = \
   ../scribbleres/fonts/Roboto-Regular.ttf \

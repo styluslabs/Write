@@ -6,8 +6,9 @@ android {
     namespace 'com.styluslabs.writeqt'
     defaultConfig {
         applicationId "com.styluslabs.writeqt"
-        versionCode 24
-        versionName "3.0.24"
+        // from git tags, passed by gww (see ulib/make/version.mk)
+        versionCode project.getProperty("app_versioncode").toInteger()
+        versionName String.valueOf(project.getProperty("app_versionname"))
         // SDK 18 for GLES 3.0 (linking fails for ES3.1 fns for armv7), SDK 21 for GLES 3.1
         minSdkVersion 21
         targetSdkVersion 29
