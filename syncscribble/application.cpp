@@ -179,14 +179,15 @@ void Application::setupUIScale(float horzdpi)
     pxRatio = float(fbWidth)/float(winWidth);
   }
   if(horzdpi <= 0) {
-#if PLATFORM_DESKTOP
-    // DPI reported by Windows is 96*<scaling factor> and 72, 96, and 120 are common garbage values, so estimate
-    //  from display size instead
+#if PLATFORM_OSX
+    // SDL: estimate from display size, assuming 12 in display width, as ugui platform layers do for Linux and
+    //  Windows (DPI reported by OS is unreliable, and desktop displays are viewed from further away)
     SDL_Rect r = {0, 0, 1920, 1080};
     SDL_GetDisplayBounds(SDL_GetWindowDisplayIndex(sdlWindow), &r);
-    horzdpi = pxRatio*std::max(r.h, r.w)/11.2f;  // 12.3in diag (Surface Pro) => 10.2in width; 14 in diag (X1 yoga) => 12.2in width
+    horzdpi = pxRatio*std::max(r.h, r.w)/12.0f;
 #else
-    SDL_GetDisplayDPI(0, NULL, &horzdpi, NULL);  // just Android for now
+    // ugui platform layers: nominal DPI on desktop (12 in display width), ~physical on Android
+    SDL_GetDisplayDPI(SDL_GetWindowDisplayIndex(sdlWindow), NULL, &horzdpi, NULL);
 #endif
   }
 #endif
@@ -250,11 +251,7 @@ bool appInit(int argc, char* argv[])
     return false;
   }
 #if PLATFORM_WIN
-  // platform layer creates GL context, but we must load GL fns
-  if((platformCfg.flags & PlatformConfig::USE_GL) && !gladLoadGL()) {
-    PLATFORM_LOG("gladLoadGL() failed - falling back to software rendering\n");
-    platformCfg.flags &= ~PlatformConfig::USE_GL;  // platform blits SW framebuffer once requested
-  }
+  // platform layer loads GL fns (glad), falling back to SW rendering if that fails
   if(ScribbleApp::cfg->Bool("useWintab"))
     initWintab((HWND)platformGetNativeWindow());
 #endif
