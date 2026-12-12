@@ -1,6 +1,5 @@
 #include "application.h"
 #include "usvg/svgpainter.h"
-#include "usvg/svgwriter.h"
 #include "usvg/svgparser.h"
 #include "ugui/svggui.h"
 #include "scribbleapp.h"
@@ -316,6 +315,8 @@ bool appInit(int argc, char* argv[])
 
 void appShutdown()
 {
+  if(Application::devHooks)
+    Application::devHooks->shutdown();
   ScribbleApp* scribbleApp = ScribbleApp::app;
   SvgGui* svgGui = Application::gui;
   Painter* painter = Application::painter;
@@ -373,15 +374,15 @@ int appMain(int argc, char* argv[])
   return 0;
 }
 
-// UI automation: implementation in automation.cpp (only linked into some builds), which sets these hooks
+// UI automation and dev features: implementation in automation.cpp (only linked into some builds), which
+//  sets devHooks
 
-bool (*Application::startAutomationFn)(const std::string& path) = NULL;
-void (*Application::uiDriverPoll)(UiDriver* d) = NULL;
+DevHooks* Application::devHooks = NULL;
 
 bool Application::startAutomation(const std::string& path)
 {
-  if(startAutomationFn)
-    return startAutomationFn(path);
+  if(devHooks)
+    return devHooks->startAutomation(path);
   PLATFORM_LOG("UI automation (--automation) is not included in this build\n");
   return false;
 }
@@ -421,8 +422,8 @@ void Application::layoutAndDraw()
       frameHook(lastDirty);
     platformPresent();
   }
-  if(uiDriver && uiDriverPoll)
-    uiDriverPoll(uiDriver);
+  if(devHooks)
+    devHooks->poll();
 }
 
 bool Application::layoutAndDraw(int w, int h)
@@ -500,37 +501,9 @@ bool Application::layoutAndDrawGL(int fbWidth, int fbHeight)
 void Application::sdlEvent(SDL_Event* event)
 {
   TRACE_SCOPE("sdlEvent: type = %s", sdlEventName(event).c_str());
-#if IS_DEBUG
-  if(event->type == SDL_KEYDOWN && event->key.keysym.sym == SDLK_PRINTSCREEN) {
-    if(event->key.keysym.mod & KMOD_CTRL)
-      SvgGui::debugDirty = !SvgGui::debugDirty;
-    else {
-      Window* debugWin = gui->windowfromSDLID(event->key.windowID);
-      if(debugWin && debugWin->modalChild())
-        debugWin = debugWin->modalChild();
-      debugWin = debugWin ? debugWin : gui->windows.front();
-      if(!(event->key.keysym.mod & KMOD_SHIFT)) {
-        // need to rerun layout w/ debugLayout set to get layout:ltwh data (prevent w/ Shift+PrintScreen)
-        SvgGui::debugLayout = true;
-        layoutAndDraw();
-        SvgGui::debugLayout = false;
-      }
-      XmlStreamWriter xmlwriter;
-      SvgWriter::DEBUG_CSS_STYLE = true;
-      SvgWriter(xmlwriter).serialize(debugWin->documentNode());
-      SvgWriter::DEBUG_CSS_STYLE = false;
-#if PLATFORM_WIN
-      const char* debug_layout = "C:/Temp/debug_layout.svg";
-#else
-      const char* debug_layout = "/home/mwhite/styluslabs/usvg/test/debug_layout.svg";
-#endif
-      xmlwriter.saveFile(debug_layout);
-      PLATFORM_LOG("Post-layout SVG written to %s\n", debug_layout);
-    }
-  }
-  else
-#endif
-    gui->sdlEvent(event);
+  if(event->type == SDL_KEYDOWN && devHooks && devHooks->onKey(event))
+    return;
+  gui->sdlEvent(event);
 }
 
 // show window and reenter event loop to block until window finishes
