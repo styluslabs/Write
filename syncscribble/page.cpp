@@ -388,6 +388,8 @@ void Page::contentToRuling()
   ruleNode = contentNode;
   ruleNode->removeClass("write-content");
   ruleNode->addClass("ruleline");
+  // background is page content (e.g. from PDF), so don't duplicate for new pages (Write issue #11)
+  ruleNode->addClass("write-no-dup");
   isCustomRuling = true;
   contentNode = new SvgG;
   new Element(contentNode);

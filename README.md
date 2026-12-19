@@ -4,6 +4,8 @@ Cross-platform (Windows, Mac, Linux, iOS, Android) application for handwritten n
 
 [styluslabs.com](http://styluslabs.com) | [Help](http://styluslabs.com/write/Help.html) | [FAQ](http://styluslabs.com/faq)
 
+Page templates and PDF import (`pdf2write.sh`): [styluslabs/templates](https://github.com/styluslabs/templates)
+
 <img alt="Screenshot" src="https://github.com/user-attachments/assets/cc3f1690-073b-4c0e-81ce-f1b4e5ff9fff" width="768">
 
 
