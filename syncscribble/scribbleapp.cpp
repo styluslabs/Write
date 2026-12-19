@@ -29,8 +29,7 @@
 #elif PLATFORM_OSX
 #include "macos/macoshelper.h"
 #elif PLATFORM_LINUX
-extern int requestClipboard(SDL_Window* sdlwin, void (*callback)(const unsigned char*, size_t, int));
-extern "C" { void clipboardFromBuffer(const unsigned char* buff, size_t len, int is_image); }
+static void clipboardFromBuffer(const unsigned char* buff, size_t len, const char* mimeType);
 #endif
 
 ScribbleApp* ScribbleApp::app = NULL;
@@ -1123,8 +1122,9 @@ void ScribbleApp::loadClipboard()
 #endif
 
 #if PLATFORM_LINUX
-  // SDL_GetClipboardText on Linux doesn't support INCR, so fails w/ large amounts of text
-  requestClipboard(win->sdlWindow, clipboardFromBuffer);  // async, so will set clipboard when contents are ready
+  // X11 clipboard is async, so clipboard is set when contents are ready; SVG preferred over PNG so vector content
+  //  is kept (e.g. pasting from another Write window or Inkscape), then PNG (e.g. screenshots), then text (incl. SVG)
+  platformRequestClipboard({"image/svg+xml", "image/png", "text/plain"}, clipboardFromBuffer);
 #else
   const char* clipText = SDL_GetClipboardText();
   if(clipText && clipText[0])
@@ -1159,6 +1159,35 @@ void ScribbleApp::loadClipboardText(const char* clipText, size_t len)
   }
 }
 
+#if PLATFORM_LINUX
+// render clipboard SVG to PNG w/ transparent background, for pasting into other apps (issue #30); empty on error
+static std::string clipboardSvgToPng(const std::string& svg)
+{
+  std::unique_ptr<SvgDocument> doc(SvgParser().parseString(svg.data(), svg.size()));
+  if(!doc)
+    return "";
+  Rect bbox = doc->bounds().pad(2);  // pad for antialiasing
+  if(!bbox.isValid())
+    return "";
+  // 2 px per unit (Write uses 150 DPI as reference, so 300 DPI), up to 4096 px on longest side
+  Dim scale = std::min(Dim(2), 4096/std::max(bbox.width(), bbox.height()));
+  int w = int(std::ceil(bbox.width()*scale)), h = int(std::ceil(bbox.height()*scale));
+  if(w <= 0 || h <= 0)
+    return "";
+  Image img(w, h, Image::PNG);  // initialized to transparent
+  Painter painter(Painter::PAINT_SW | Painter::SRGB_AWARE, &img);
+  painter.setBackgroundColor(Color::INVALID_COLOR);  // keep transparent background
+  painter.beginFrame();
+  painter.scale(scale);
+  painter.translate(-bbox.left, -bbox.top);
+  painter.setsRGBAdjAlpha(true);  // as for page images
+  SvgPainter(&painter).drawNode(doc.get());
+  painter.endFrame();
+  auto png = img.encodePNG();
+  return std::string((const char*)png.data(), png.size());
+}
+#endif
+
 // called when main window loses focus
 bool ScribbleApp::storeClipboard()
 {
@@ -1166,7 +1195,14 @@ bool ScribbleApp::storeClipboard()
     return false;
   std::ostringstream ss;
   clipboard->saveSVG(ss);
+#if PLATFORM_LINUX
+  // offered as text, SVG, and PNG (rendered only if requested, e.g. to paste into image editor or notes app)
+  std::string svg = ss.str();
+  platformSetClipboard(svg.c_str(), {{"image/svg+xml", [svg](){ return svg; }},
+      {"image/png", [svg](){ return clipboardSvgToPng(svg); }}});
+#else
   SDL_SetClipboardText(ss.str().c_str());
+#endif
   newClipboard = false;
   clipboardExternal = false;
   clipboardSerial = systemClipboardSerial();
@@ -2101,15 +2137,16 @@ void imagePicked(const void* data, int len, int fromclip)
 }
 #endif
 
-// used for linux clipboard
-extern "C" { void clipboardFromBuffer(const unsigned char* buff, size_t len, int is_image); }
-void clipboardFromBuffer(const unsigned char* buff, size_t len, int is_image)
+#if PLATFORM_LINUX
+// clipboard contents from another app (platformRequestClipboard())
+static void clipboardFromBuffer(const unsigned char* buff, size_t len, const char* mimeType)
 {
-  if(is_image)
+  if(strcmp(mimeType, "image/png") == 0)
     ScribbleApp::app->insertImage(Image::decodeBuffer(buff, len), true);  // fromintent = true to set clipboard
-  else
+  else  // SVG or text
     ScribbleApp::app->loadClipboardText((const char*)buff, len);
 }
+#endif
 
 /// PDF export ///
 
