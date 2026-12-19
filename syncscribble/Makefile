@@ -214,19 +214,31 @@ DEFS += SVGGUI_NO_SDL GLES_SILENCE_DEPRECATION
 XIB = ios/LaunchView.xib
 # app store now requires app icon be in an asset catalog
 XCASSETS = ../scribbleres/Assets.xcassets
-# Linux cross build (no actool): app icons generated from this
-ICON1024 = ../scribbleres/Assets.xcassets/AppIcon.appiconset/AppIcon1024x1024.png
 IOSRES = \
   ../scribbleres/fonts/SanFranciscoDisplay-Regular.otf \
   ../scribbleres/fonts/DroidSansFallback.ttf \
   ../scribbleres/Intro.svg
+# Linux cross build (no actool): ios/actool/ (write3, from XCASSETS) and ios/actool-iap/ (write3a, from
+#  ../xcode/WriteIAP/Write/Assets.xcassets - different icon color) have the output of Xcode 16.2 actool
+#  (Assets.car and loose icon PNGs; CFBundleIcons in ios/Info.plist matches its partial.plist) - regenerate on
+#  macOS when the icon changes: xcrun actool --app-icon AppIcon --compress-pngs --development-region en --target-device iphone
+#   --target-device ipad --minimum-deployment-target 15.0 --platform iphoneos
+#   --product-type com.apple.product-type.application --output-partial-info-plist <out>/partial.plist
+#   --compile <out> ../scribbleres/Assets.xcassets
+ifneq ($(shell uname -s),Darwin)
+  IOSRES += $(ACTOOLDIR)/Assets.car $(ACTOOLDIR)/AppIcon60x60@2x.png $(ACTOOLDIR)/AppIcon76x76@2x~ipad.png
+endif
 INFOPLIST = ios/Info.plist
-PLISTENV = CURRENT_PROJECT_VERSION=$(VERSION_CODE) MARKETING_VERSION=1.5
+# version: keep in sync w/ MARKETING_VERSION in Xcode project
+PLISTENV = CURRENT_PROJECT_VERSION=$(VERSION_CODE) MARKETING_VERSION=1.6.2
 
 # Xcode generated provisioning profile for free account is per-app and expires every 7 days; w/ paid account, 1-year profile w/ all apps (com.styluslabs.*) can be generated
 # For signing, we expect a valid .xcent file - the value for com.apple.developer.team-identifier can be found under the "Organizational Unit" field in "Get Info" for the iPhone Developer certificate in the Keychain Access app
 # run `security find-identity -v -p codesigning` to get argument for codesign --sign
 
+# macOS (Xcode toolchain) signing; Linux cross build signs w/ zsign using ~/ios-sdk/signing/signing.mk (see
+#  ulib/make/ios.mk) and builds the App Store ipa w/ `make IOS=1 DEBUG=0 appstore`
+ifeq ($(shell uname -s),Darwin)
 DIST ?= 0
 ifeq ($(DIST), 0)
   APPDIR = Write.app
@@ -247,16 +259,24 @@ else
   endif
   CODESIGN = /usr/bin/codesign --force --sign 55648202533A2234B7ED12254A2C271BC52ACED187E0 --timestamp=none
 endif
+else
+  APPDIR = Write.app
+  XCENT = ios/Dev.app.xcent
+endif
 
 FRAMEWORKS = Foundation UIKit CoreGraphics OpenGLES QuartzCore StoreKit
 
 IAP ?= 0
 ifneq ($(IAP), 0)
   DEFS += SCRIBBLE_IAP
-  PLISTENV += PRODUCT_BUNDLE_IDENTIFIER=com.styluslabs.write3a
-	XCENT = ios/IAPDev.app.xcent
+  IOS_BUNDLE_ID = com.styluslabs.write3a
+  ACTOOLDIR = ios/actool-iap
+  XCENT = ios/IAPDev.app.xcent
+  # TODO: App Store entitlements and profile for write3a
 else
-  PLISTENV += PRODUCT_BUNDLE_IDENTIFIER=com.styluslabs.write3
+  IOS_BUNDLE_ID = com.styluslabs.write3
+  ACTOOLDIR = ios/actool
+  XCENT_DIST = ios/AppStore.app.xcent
 endif
 
 include ../ulib/make/ios.mk

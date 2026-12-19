@@ -371,7 +371,7 @@
 					/Users/mwhite/styluslabs/syncscribble/build/IAPRelease,
 					/Users/mwhite/styluslabs/SDL/Release,
 				);
-				MARKETING_VERSION = 1.6.1;
+				MARKETING_VERSION = 1.6.2;
 				OTHER_LDFLAGS = (
 					"-framework",
 					StoreKit,
@@ -405,7 +405,7 @@
 					/Users/mwhite/styluslabs/syncscribble/build/IAPRelease,
 					/Users/mwhite/styluslabs/SDL/Release,
 				);
-				MARKETING_VERSION = 1.6.1;
+				MARKETING_VERSION = 1.6.2;
 				OTHER_LDFLAGS = (
 					"-framework",
 					StoreKit,
