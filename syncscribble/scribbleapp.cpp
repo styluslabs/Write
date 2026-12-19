@@ -29,7 +29,6 @@
 #elif PLATFORM_OSX
 #include "macos/macoshelper.h"
 #elif PLATFORM_LINUX
-//#include "linux/linuxtablet.h"
 extern int requestClipboard(SDL_Window* sdlwin, void (*callback)(const unsigned char*, size_t, int));
 extern "C" { void clipboardFromBuffer(const unsigned char* buff, size_t len, int is_image); }
 #endif

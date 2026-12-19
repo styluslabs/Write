@@ -394,9 +394,8 @@ endif
 #~   endif
 #~ endif
 
-# must use this instead of just -lpthread so the defines needed by force_glibc.h are created
 CFLAGS += -pthread
-# X11 and Xi needed for linuxtablet.c
+# X11, Xi, etc. needed by platform layer (ugui/platforms/linuxmain.cpp)
 LIBS += -pthread -ldl -lX11 -lXi -lXext -lXcursor -lXrandr -lOpenGL -lGLX
 
 # distribution package
