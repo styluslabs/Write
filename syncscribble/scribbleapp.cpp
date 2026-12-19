@@ -365,8 +365,9 @@ void ScribbleApp::init()
     else {
       // don't use doOpenDocument() because it will display dialog on error
       // use argInfo instead of argDoc because relative path causes lots of problems
+      // LOAD_EMPTYDOC (existing empty file, e.g. created by file manager) opens as new doc w/ one blank page
       Document::loadresult_t res = activeDoc()->openDocument(argInfo.c_str());
-      if(res != Document::LOAD_FATAL && res != Document::LOAD_EMPTYDOC) {
+      if(res != Document::LOAD_FATAL) {
         onLoadFile(activeDoc()->fileName());
         if(!outDoc.empty()) {
           FSPath outinfo(outDoc);
