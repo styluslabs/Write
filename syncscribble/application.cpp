@@ -16,6 +16,9 @@
 #if PLATFORM_IOS
 #include <OpenGLES/ES3/gl.h>
 #include <OpenGLES/ES3/glext.h>
+#ifdef SVGGUI_NO_SDL
+#include "ugui/platforms/iosApp.h"  // ugui iOS platform layer (Xcode projects still use SDL)
+#endif
 #elif PLATFORM_ANDROID
 // to test Thinkpad Android tablet (API level 15), change to GLES2 and comment out nanovg_gl stuff
 #include <GLES3/gl31.h>
@@ -361,8 +364,18 @@ int appMain(int argc, char* argv[])
   if(!appInit(argc, argv))
     return -1;
   // `Write --automation <fifo>`: drive app w/ text commands (see automation.cpp)
-  if(!ScribbleApp::app->automationPath.empty())
-    Application::startAutomation(ScribbleApp::app->automationPath);
+  std::string automationPath = ScribbleApp::app->automationPath;
+#if PLATFORM_IOS
+  // iOS builds w/ automation (dev builds): no command line when launched from home screen, so always listen on
+  //  TCP; from dev machine: `iproxy 5555 5555`, then send commands to localhost:5555 (see automation.cpp)
+  if(automationPath.empty() && Application::devHooks)
+    automationPath = "tcp:5555";
+#endif
+  if(!automationPath.empty() && Application::startAutomation(automationPath)) {
+#if PLATFORM_IOS && defined(SVGGUI_NO_SDL)
+    iosPlatform_setIdleTimerDisabled(1);  // no auto-lock while automation is active (app in foreground)
+#endif
+  }
   // on Emscripten (JSPI), processEvents() suspends when idle, returning to browser
   while(Application::processEvents()) {
     Application::layoutAndDraw();

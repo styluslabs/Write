@@ -11,7 +11,14 @@
 #include <chrono>
 #include <memory>
 #include <cstdio>
+#include <cstdlib>
 #include <mutex>
+#if !PLATFORM_WIN
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#endif
 
 // detached automation threads (FIFO/TCP readers, wake timer) wake the event loop (incl. via queueCommand()) only
 //  while holding threadsMutex and if !threadsStopped, so they can't use the display after DevHooks::shutdown()
@@ -19,14 +26,70 @@
 static std::mutex threadsMutex;
 static bool threadsStopped = false;
 
+#if !PLATFORM_WIN
+// `tcp:<port>`: listen on 127.0.0.1:<port>, one client at a time, replies sent back on the connection; for iOS
+//  dev builds (see application.cpp), reached from the dev machine over USB w/ `iproxy <port> <port>`
+static bool startTcpReader(UiDriver* d, int port)
+{
+  static std::mutex replyMutex;
+  static int replyFd = -1;
+  int lfd = socket(AF_INET, SOCK_STREAM, 0);
+  if(lfd < 0) { PLATFORM_LOG("UI automation: socket() failed\n"); return false; }
+  int one = 1;
+  setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+  sockaddr_in addr = {};
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(port);
+  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  if(bind(lfd, (sockaddr*)&addr, sizeof(addr)) != 0 || listen(lfd, 1) != 0) {
+    PLATFORM_LOG("UI automation: unable to listen on port %d\n", port);
+    close(lfd);
+    return false;
+  }
+  d->replyFn = [](const std::string& r){
+    std::lock_guard<std::mutex> lock(replyMutex);
+#ifdef MSG_NOSIGNAL
+    if(replyFd >= 0) { send(replyFd, r.data(), r.size(), MSG_NOSIGNAL); }
+#else
+    if(replyFd >= 0) { send(replyFd, r.data(), r.size(), 0); }  // SO_NOSIGPIPE set on socket
+#endif
+  };
+  std::thread([d, lfd](){
+    for(;;) {
+      int cfd = accept(lfd, NULL, NULL);
+      if(cfd < 0) { continue; }
+#ifdef SO_NOSIGPIPE
+      int one = 1;
+      setsockopt(cfd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one));
+#endif
+      { std::lock_guard<std::mutex> lock(replyMutex); replyFd = cfd; }
+      FILE* in = fdopen(dup(cfd), "r");
+      char buf[4096];
+      while(in && fgets(buf, sizeof(buf), in)) {
+        std::lock_guard<std::mutex> lock(threadsMutex);
+        if(threadsStopped) { return; }
+        d->queueCommand(buf);  // wakes event loop
+      }
+      if(in) { fclose(in); }
+      { std::lock_guard<std::mutex> lock(replyMutex); replyFd = -1; }
+      close(cfd);
+    }
+  }).detach();
+  return true;
+}
+#endif
+
 // drive app w/ text commands (see UiDriver::queueCommand) read from path (e.g. a FIFO, reopened after each
-//  writer closes it) or stdin if path is "-"; replies are written to path + ".out" (stdout for stdin)
+//  writer closes it) or stdin if path is "-"; replies are written to path + ".out" (stdout for stdin); or from
+//  a TCP connection if path is "tcp:<port>" (not on Windows)
 static bool startAutomation(const std::string& path)
 {
   static std::unique_ptr<UiDriver> driver;
   static FILE* replyOut = NULL;
   if(driver) return false;  // already started
-  if(path == "-")
+  bool tcp = path.compare(0, 4, "tcp:") == 0;
+  if(tcp) {}
+  else if(path == "-")
     replyOut = stdout;
   else {
     replyOut = fopen((path + ".out").c_str(), "w");
@@ -37,12 +100,21 @@ static bool startAutomation(const std::string& path)
   }
   driver.reset(new UiDriver(Application::gui));
   driver->modalTimeout = 0;  // dialogs stay open until commands close them
-  driver->replyFn = [](const std::string& r){ fputs(r.c_str(), replyOut); fflush(replyOut); };
+  if(!tcp)
+    driver->replyFn = [](const std::string& r){ fputs(r.c_str(), replyOut); fflush(replyOut); };
   driver->onQuit = [](){ Application::finish(); };
   Application::uiDriver = driver.get();
   UiDriver* d = driver.get();
+  if(tcp) {
+#if PLATFORM_WIN
+    PLATFORM_LOG("UI automation: tcp: not supported on Windows\n");
+    return false;
+#else
+    if(!startTcpReader(d, atoi(path.c_str() + 4))) { return false; }
+#endif
+  }
   // reader thread blocks in open/read, so it is detached (process exit ends it)
-  std::thread([d, path](){
+  else std::thread([d, path](){
     for(;;) {
       FILE* in = path == "-" ? stdin : fopen(path.c_str(), "r");  // blocks until a writer opens FIFO
       if(!in) return;

@@ -126,8 +126,8 @@ REV_DEFS = SCRIBBLE_REV_NUMBER="$(GIT_REV)"
 ifneq ($(PACKAGE_BUILD),)
   AUTOMATION = 0
 endif
-# UI automation (`Write --automation`, see automation.cpp): desktop dev builds only (pass AUTOMATION=0 to
-#  exclude); always included in WriteTest
+# UI automation (`Write --automation`, see automation.cpp): desktop dev builds and iOS debug builds (pass
+#  AUTOMATION=0 to exclude; see iOS section); always included in WriteTest
 AUTOMATION ?= 1
 AUTOMATION_SOURCES = ../ugui/uidriver.cpp automation.cpp
 # fails if packaged executable includes UI automation (string from automation.cpp)
@@ -265,6 +265,12 @@ else
 endif
 
 FRAMEWORKS = Foundation UIKit CoreGraphics OpenGLES QuartzCore StoreKit
+
+# UI automation over TCP port 5555 (`iproxy 5555 5555` on dev machine; see application.cpp): debug builds, or
+#  release builds w/ AUTOMATION=1 on command line; `appstore` target refuses an exe w/ automation (PACKAGE_CHECK)
+ifneq ($(if $(filter command line,$(origin AUTOMATION)),$(AUTOMATION),$(if $(filter 0,$(DEBUG)),0,$(AUTOMATION))),0)
+  SOURCES += $(AUTOMATION_SOURCES)
+endif
 
 IAP ?= 0
 ifneq ($(IAP), 0)
