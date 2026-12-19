@@ -238,7 +238,7 @@ void ScribbleApp::init()
     getScreenPageDims(&w, &h);
     cfg->set("pageWidth", Dim(w));
     cfg->set("pageHeight", Dim(h));
-    cfg->set("marginLeft", Dim(MIN(100, w/7)));
+    cfg->set("marginLeft", Dim(std::min(100, w/7)));
   }
 
   // memory limit
@@ -2014,7 +2014,7 @@ void ScribbleApp::populateRecentFiles()
 
   SDL_Rect screenrect = {0, 0, 1080, 1080};
   SDL_GetDisplayBounds(SDL_GetWindowDisplayIndex(sdlWindow), &screenrect);  // or SDL_GetDisplayUsableBounds
-  int maxwidth = 0.75*MIN(screenrect.w, screenrect.h);
+  int maxwidth = 0.75*std::min(screenrect.w, screenrect.h);
   for(size_t ii = 0; ii < recentDocs.size(); ++ii) {
     if(recentFileActions.size() <= ii) {
       // should we use MainWindow::createAction instead?

@@ -504,7 +504,7 @@ void PenToolbar::setPen(const ScribblePen& newpen, Mode m)
 //void PenToolbar::dragWidth(int delta)
 //{
 //  // 1 pixel = 1% change, but done such that only absolute change matters (i.e. 1,1 gives same result as 2)
-//  pen.width = MIN(Dim(200), Dim(pen.width*pow(1.01, delta)));
+//  pen.width = std::min(Dim(200), Dim(pen.width*pow(1.01, delta)));
 //  // this will result in call to updatePen()
 //  spinWidth->setValue(pen.width);
 //}

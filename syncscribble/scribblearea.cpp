@@ -748,7 +748,7 @@ void ScribbleArea::doPasteAt(Clipboard* clipboard, Point pos, PasteFlags flags)
   }
   // offset from existing selection, mainly to prevent exact overlap if paste is accidentily hit twice
   if(offsetexisting) {
-    Dim offset = MAX(MIN_PASTE_OFFSET, MAX(currPage->xruling(), currPage->yruling()));
+    Dim offset = std::max(MIN_PASTE_OFFSET, std::max(currPage->xruling(), currPage->yruling()));
     if(ABS(bbox.left + dr.x - selbbox.left) < MIN_PASTE_OFFSET && ABS(bbox.top + dr.y - selbbox.top) < MIN_PASTE_OFFSET) {
       dr.x += currPage->xruling() > 0 ? currPage->xruling() : offset;
       dr.y += currPage->yruling() > 0 ? currPage->yruling() : offset;
@@ -2539,7 +2539,7 @@ void ScribbleArea::updateContentDim()
   maxOriginX = cfg->Float("horzBorder");
   if(maxOriginX <= 0 || viewMode == VIEWMODE_HORZ)  // disable for horz scroll - need room for ghost page
     maxOriginX = border * viewwidth;
-  //maxOriginX = MAX(maxOriginX, cfg->Float("panBorder")*preScale + 5);
+  //maxOriginX = std::max(maxOriginX, cfg->Float("panBorder")*preScale + 5);
   maxOriginY = border * viewheight;
   minOriginX = -contentWidth*mScale - maxOriginX + viewwidth;
   minOriginY = -contentHeight*mScale - maxOriginY + viewheight;

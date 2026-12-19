@@ -107,7 +107,7 @@ void BookmarkView::unHighlightHit()
 static Dim bookmarkRowHeight(Page* page)
 {
   // alternatively, consider yruling + <some padding>
-  return MAX((Dim)40, page->yruling(true));
+  return std::max((Dim)40, page->yruling(true));
 }
 
 void BookmarkView::highlightHit(Point pos)
@@ -157,8 +157,8 @@ void BookmarkView::getContentDim(Dim viewwidth, Dim viewheight)
   Dim contentwidth = std::min(MAX_BOOKMARK_WIDTH, bookmarksWidth + 2*BOOKMARK_MARGIN);
   maxOriginX = 0; //0.5 * (viewwidth - contentwidth);
   maxOriginY = 0; //0.5 * (viewheight - contentheight);
-  minOriginX = MIN(maxOriginX, -contentwidth*mScale - maxOriginX + viewwidth);
-  minOriginY = MIN(maxOriginY, -contentheight*mScale - maxOriginY + viewheight);
+  minOriginX = std::min(maxOriginX, -contentwidth*mScale - maxOriginX + viewwidth);
+  minOriginY = std::min(maxOriginY, -contentheight*mScale - maxOriginY + viewheight);
 }
 
 Element* BookmarkView::findBookmark(Document* doc, Dim bookmarky, int* pagenumout)

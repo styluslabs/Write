@@ -114,7 +114,7 @@ void ClippingView::pageSizeChanged()
   // set scale factor for each page
   Dim s = (getViewWidth() - 2*cfg->Float("horzBorder"))/mScale;
   for(int ii = 0; ii < numPages(); ii++)
-    page(ii)->scaleFactor = MIN(Dim(1.0), s/page(ii)->props.width);
+    page(ii)->scaleFactor = std::min(Dim(1.0), s/page(ii)->props.width);
   ScribbleArea::pageSizeChanged();
 }
 

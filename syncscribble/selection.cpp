@@ -507,12 +507,12 @@ void Selection::reflowStrokes(Dim dx, int dline, Dim minWordSep)
   Dim right = page->width() - 0.5*minWordGap;
   while(1) {
     if(currline+1 < int(((RuledSelector*)selector)->lstops.size())) {
-      left = MAX(page->props.marginLeft, static_cast<RuledSelector*>(selector)->lstops[currline+1]);
+      left = std::max(page->props.marginLeft, static_cast<RuledSelector*>(selector)->lstops[currline+1]);
       right = static_cast<RuledSelector*>(selector)->rstops[currline] - 0.5*minWordGap;
     }
     // Step 1: find last word break before overflow
     while(1) {
-      currRight = MAX(currRight, workingBBox(*curr).right);
+      currRight = std::max(currRight, workingBBox(*curr).right);
       if(currRight >= right)
         break;
       curr++;
@@ -543,7 +543,7 @@ void Selection::reflowStrokes(Dim dx, int dline, Dim minWordSep)
     while(curr != strokes.end() && workingLine(*curr, page) == currline) {
       (*curr)->scratch += Point(dx, yruling);  //translateStroke(*curr, dx, yruling);
       // note we want post-translation bbox here
-      nextdx = MAX(nextdx, workingBBox(*curr).right);
+      nextdx = std::max(nextdx, workingBBox(*curr).right);
       curr++;
       insblankline = true;  // 1 or more strokes moved down
     }
@@ -724,7 +724,7 @@ Rect RectSelector::getBGBBox()
 void RectSelector::selectRect(Dim x0, Dim y0, Dim x1, Dim y1)
 {
   // ensure correct corners for selection rectangle (left, top, right, bottom)
-  selRect = Rect::ltrb(MIN(x0, x1), MIN(y0, y1), MAX(x0, x1), MAX(y0, y1));
+  selRect = Rect::ltrb(std::min(x0, x1), std::min(y0, y1), std::max(x0, x1), std::max(y0, y1));
   selection->doSelect();
 }
 
@@ -993,12 +993,12 @@ void RuledSelector::selectRuled(Dim x0, int line0, Dim x1, int line1)
       line1 = rstops.size() - 1;
       x1 = rstops[line1];
     }
-    selRange.lstops.push_back(MAX(lstops[line0], x0));
+    selRange.lstops.push_back(std::max(lstops[line0], x0));
     for(int line = line0; line < line1; ) {
       selRange.rstops.push_back(rstops[line]);
       selRange.lstops.push_back(lstops[++line]);
     }
-    selRange.rstops.push_back(MIN(rstops[line1], x1));
+    selRange.rstops.push_back(std::min(rstops[line1], x1));
   }
 
   selection->doSelect();
@@ -1046,14 +1046,14 @@ void RuledSelector::findStops(Dim x, int linenum)
           && (page->getLine(s->bbox().top) > linenum || page->getLine(s->bbox().bottom) < linenum))
         continue;  // go to next stroke
       // require stroke extend at least 1/4 of the way into line to form a barrier
-      int line0 = MAX(0, page->getLine(s->bbox().top + 0.25*yruling));
-      int line1 = MIN((int)lstops.size()-1, page->getLine(s->bbox().bottom - 0.25*yruling));
+      int line0 = std::max(0, page->getLine(s->bbox().top + 0.25*yruling));
+      int line1 = std::min((int)lstops.size()-1, page->getLine(s->bbox().bottom - 0.25*yruling));
       for(int ll = line0; ll <= line1; ll++) {
         if(!s->isPathElement()) {
           if(s->bbox().left > x)
-            rstops[ll] = MIN(s->bbox().left, rstops[ll]);
+            rstops[ll] = std::min(s->bbox().left, rstops[ll]);
           else if(s->bbox().right < x)
-            lstops[ll] = MAX(s->bbox().right, lstops[ll]);
+            lstops[ll] = std::max(s->bbox().right, lstops[ll]);
           else
             break;  // go to next stroke
         }
@@ -1066,9 +1066,9 @@ void RuledSelector::findStops(Dim x, int linenum)
             int pline = page->getLine(p.y);
             if(pline >= line0 && pline <= line1) {
               if(p.x > x)
-                rstops[pline] = MIN(p.x, rstops[pline]);
+                rstops[pline] = std::min(p.x, rstops[pline]);
               else if(p.x < x)
-                lstops[pline] = MAX(p.x, lstops[pline]);
+                lstops[pline] = std::max(p.x, lstops[pline]);
             }
           }
           break;  // stroke has been completely processed - go to next stroke
@@ -1118,17 +1118,17 @@ void LassoSelector::addPoint(Dim x, Dim y)
 
     // compute range of triangle along it's normals; sc := sanity check (ha ha)
     sa = norm1.x*x + norm1.y*y;  sb = norm1.x*b.x + norm1.y*b.y;  //sc = norm1.x*a.x + norm1.y*a.y;
-    s1min = MIN(sa, sb);  s1max = MAX(sa, sb);
+    s1min = std::min(sa, sb);  s1max = std::max(sa, sb);
     sa = norm2.x*x + norm2.y*y;  sb = norm2.x*a.x + norm2.y*a.y;  //sc = norm2.x*b.x + norm2.y*b.y;
-    s2min = MIN(sa, sb);  s2max = MAX(sa, sb);
+    s2min = std::min(sa, sb);  s2max = std::max(sa, sb);
     sa = norm3.x*a.x + norm3.y*a.y;  sb = norm3.x*x + norm3.y*y;  //sc = norm3.x*b.x + norm3.y*b.y;
-    s3min = MIN(sa, sb);  s3max = MAX(sa, sb);
+    s3min = std::min(sa, sb);  s3max = std::max(sa, sb);
 
     // compute range of triangle along axes (which are bbox normals)
-    txmin = MIN(x, MIN(a.x, b.x));
-    txmax = MAX(x, MAX(a.x, b.x));
-    tymin = MIN(y, MIN(a.y, b.y));
-    tymax = MAX(y, MAX(a.y, b.y));
+    txmin = std::min(x, std::min(a.x, b.x));
+    txmax = std::max(x, std::max(a.x, b.x));
+    tymin = std::min(y, std::min(a.y, b.y));
+    tymax = std::max(y, std::max(a.y, b.y));
 
     checkCollision = !norm1.isZero() && !norm2.isZero() && !norm3.isZero();
 
@@ -1185,8 +1185,8 @@ bool LassoSelector::projectRect(const Point& p, const Rect& r, Dim smin, Dim sma
   Dim pr1 = p.x*r.left + p.y*r.bottom;
   Dim pr2 = p.x*r.right + p.y*r.top;
   Dim pr3 = p.x*r.right + p.y*r.bottom;
-  Dim pmin = MIN(MIN(pr0, pr1), MIN(pr2, pr3));
-  Dim pmax = MAX(MAX(pr0, pr1), MAX(pr2, pr3));
+  Dim pmin = std::min(std::min(pr0, pr1), std::min(pr2, pr3));
+  Dim pmax = std::max(std::max(pr0, pr1), std::max(pr2, pr3));
   return pmin < smax && pmax > smin;  // overlap?
 }
 
@@ -1294,13 +1294,13 @@ void RuledSelector::drawBG(Painter* painter)
   Dim y = selRange.ymin;
   int ii = 0;
   for(; ii < nlines; ++ii) {
-    x = MIN(page->width(), MAX(Dim(0), selRange.lstop(ii)));
+    x = std::min(page->width(), std::max(Dim(0), selRange.lstop(ii)));
     path.addPoint(x, y);
     y += selRange.yruling;
     path.addPoint(x, y);
   }
   for(--ii; ii >= 0; --ii) {
-    x = MIN(page->width(), MAX(Dim(0), selRange.rstop(ii)));
+    x = std::min(page->width(), std::max(Dim(0), selRange.rstop(ii)));
     path.addPoint(x, y);
     y -= selRange.yruling;
     path.addPoint(x, y);

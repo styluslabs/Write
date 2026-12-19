@@ -642,7 +642,7 @@ void ScribbleDoc::movePage(int oldpagenum, int newpagenum)
   endAction();
   updateGhostPage();
   document->bookmarksDirty = true;
-  pageCountChanged(MIN(newpagenum, oldpagenum));
+  pageCountChanged(std::min(newpagenum, oldpagenum));
   uiChanged(UIState::MovePage);
 }
 
@@ -940,7 +940,7 @@ void ScribbleDoc::bookmarkHit(int pagenum, Element* bookmark)
 {
   Page* page = document->pages[pagenum];
   Point cornerpos(bookmark->bbox().left - 5,
-      MIN(bookmark->bbox().top - 5, page->getYforLine(page->getLine(bookmark))));
+      std::min(bookmark->bbox().top - 5, page->getYforLine(page->getLine(bookmark))));
 
   activeArea->doGotoPos(pagenum, cornerpos, false);
   if(cfg->Bool("autoHideBookmarks"))

@@ -109,15 +109,15 @@ Dim Page::yruling(bool usedefault) const
   return props.yRuling > 0 ? props.yRuling : (usedefault ? BLANK_Y_RULING : 0);
 }
 
-// The problem with MAX(...) is that bbox gets updated when dragging a selection
+// The problem with std::max(...) is that bbox gets updated when dragging a selection
 Dim Page::height() const
 {
-  return scaleFactor*props.height; //MAX(height, layer0->getBBox().height());
+  return scaleFactor*props.height; //std::max(height, layer0->getBBox().height());
 }
 
 Dim Page::width() const
 {
-  return scaleFactor*props.width; //MAX(width, layer0->getBBox().width());
+  return scaleFactor*props.width; //std::max(width, layer0->getBBox().width());
 }
 
 void Page::onPageSizeChange()
@@ -606,8 +606,8 @@ void Page::recalcTimeRange(bool force)
   minTimestamp = MAX_TIMESTAMP;
   maxTimestamp = 0;
   for(Element* s : children()) {
-    minTimestamp = MIN(minTimestamp, s->timestamp());
-    maxTimestamp = MAX(maxTimestamp, s->timestamp());
+    minTimestamp = std::min(minTimestamp, s->timestamp());
+    maxTimestamp = std::max(maxTimestamp, s->timestamp());
   }
 }
 

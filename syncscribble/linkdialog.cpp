@@ -28,7 +28,7 @@ LinkDialog::LinkDialog(ScribbleDoc* sd) : Dialog(createDialogNode()), scribbleDo
   Color linkcolor = Color::fromArgb(ScribbleApp::cfg->Int("linkColor"));
   penColorPicker = createColorEditBox();
   //widthComboBox = new PenWidthBox;
-  //widthComboBox->setValue(MAX(Dim(0), props.width));
+  //widthComboBox->setValue(std::max(Dim(0), props.width));
 
   hrefEdit = createTextEdit();
   hrefEdit->node->setAttribute("box-anchor", "hfill");  // fill available width ...

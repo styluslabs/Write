@@ -111,8 +111,8 @@ void ScribbleView::setCenterPos(Point pos)
 {
   Point screenpos = dimToScreen(pos);
   Point ul = dimToScreen(Point(-10,-10));
-  Dim dx = MIN(-ul.x, Dim(0.5)*getViewWidth() - screenpos.x);
-  Dim dy = MIN(-ul.y, Dim(0.5)*getViewHeight() - screenpos.y);
+  Dim dx = std::min(-ul.x, Dim(0.5)*getViewWidth() - screenpos.x);
+  Dim dy = std::min(-ul.y, Dim(0.5)*getViewHeight() - screenpos.y);
   doPan(dx, dy);
 }
 
@@ -128,7 +128,7 @@ void ScribbleView::setVisiblePos(Point pos)
 // set a new zoom value
 void ScribbleView::setZoom(Dim newZoom)
 {
-  mZoom = MIN(Dim(cfg->Float("MAX_ZOOM")), MAX(Dim(cfg->Float("MIN_ZOOM")), newZoom));
+  mZoom = std::min(Dim(cfg->Float("MAX_ZOOM")), std::max(Dim(cfg->Float("MIN_ZOOM")), newZoom));
   mScale = mZoom * preScale;
   viewportRect = screenToDim(screenRect.toSize()); /// imgPaint->getSize());
   pageSizeChanged();
@@ -349,8 +349,8 @@ void ScribbleView::panZoomMove(const InputEvent& event, int prevpoints, int next
   }
   // reject touches starting near edge (making sure not to block pan from edge events!)
   Rect touchacceptrect = Rect(screenRect).pad(
-      -MIN(screenRect.width()*TOUCH_REJECT_FRAC, preScale*TOUCH_REJECT_PIX),
-      -MIN(screenRect.height()*TOUCH_REJECT_FRAC, preScale*TOUCH_REJECT_PIX));
+      -std::min(screenRect.width()*TOUCH_REJECT_FRAC, preScale*TOUCH_REJECT_PIX),
+      -std::min(screenRect.height()*TOUCH_REJECT_FRAC, preScale*TOUCH_REJECT_PIX));
   // if we started inside touch accept region, currPanLength will be > 0; we check
   // ... actually, let's not reject single touch input anywhere in screen
   //|| (scribbleInput->singleTouchMode == INPUTMODE_PAN && event.source == INPUTSOURCE_TOUCH))
