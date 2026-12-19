@@ -288,6 +288,19 @@ int iosSafeAreaInsets(float* top, float* bottom)
   return 1;
 }
 
+// show alert on the topmost view controller (document browser if no document is open)
+static void showDocAlert(NSString* title, NSString* msg)
+{
+  dispatch_async(dispatch_get_main_queue(), ^{
+    UIAlertController* alertController = [UIAlertController alertControllerWithTitle:title message:msg preferredStyle:UIAlertControllerStyleAlert];
+    [alertController addAction:[UIAlertAction actionWithTitle:@(_("OK")) style:UIAlertActionStyleCancel handler:nil]];
+    UIViewController* top = UIApplication.sharedApplication.delegate.window.rootViewController;
+    while(top.presentedViewController && !top.presentedViewController.isBeingDismissed)
+      top = top.presentedViewController;
+    [top presentViewController:alertController animated:YES completion:nil];
+  });
+}
+
 // status bar color (UIViewControllerBasedStatusBarAppearance = true in Info.plist) is set in
 //  initDocumentBrowser(); touch input is handled by platform layer
 
@@ -302,6 +315,7 @@ int iosSafeAreaInsets(float* top, float* bottom)
 //@property NSData* saveData;
 @property UIImage* thumbnail;
 @property long docTag;
+@property BOOL errorShown;
 
 @end
 
@@ -359,6 +373,21 @@ int iosSafeAreaInsets(float* top, float* bottom)
     return @{NSURLHasHiddenExtensionKey: @(YES)};
   return @{NSURLHasHiddenExtensionKey: @(YES),
       NSURLThumbnailDictionaryKey: @{NSThumbnail1024x1024SizeKey: self.thumbnail}};
+}
+
+// UIDocument calls this for errors reading or saving (incl. autosave and save on close); default
+//  implementation just logs, so changes could be lost without the user knowing
+- (void)handleError:(NSError*)error userInteractionPermitted:(BOOL)userInteractionPermitted
+{
+  NSLog(@"WriteDocument error for %@: %@", self.fileURL, error);
+  if(!self.errorShown) {
+    self.errorShown = YES;  // only show once per document to avoid repeated alerts from autosave retries
+    NSString* name = self.fileURL.lastPathComponent ?: @"";
+    NSString* msg = [NSString stringWithFormat:@"%@\n\n%@\n\n%@", name, error.localizedDescription,
+        @(_("Recent changes may not have been saved."))];
+    showDocAlert(@(_("Document error")), msg);
+  }
+  [self finishedHandlingError:error recovered:NO];
 }
 
 - (void)setBuffer:(void*)data length:(size_t)len
@@ -423,7 +452,16 @@ int iosSafeAreaInsets(float* top, float* bottom)
     if(!([title hasSuffix:@".svgz"] || [title hasSuffix:@".svg"] || [title hasSuffix:@".htm"] || [title hasSuffix:@".html"]))
       filePath = [filePath stringByAppendingPathExtension:@(getCfgString("docFileExt", "svgz"))];
     NSURL* url = [NSURL fileURLWithPath:filePath];
-    NSData* data = [@"" dataUsingEncoding:NSUTF8StringEncoding];
+    // new documents are created w/ an empty Write container (loaded like an empty file, i.e. LOAD_EMPTYDOC)
+    //  instead of an empty file, since OneDrive (iPadOS 26) fails to upload empty files ("Upload Error")
+    // gzip (mtime = 0) of <svg id="write-document"></svg>
+    static const uint8_t emptySvgz[] = { 0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xb3, 0x29,
+        0x2e, 0x4b, 0x57, 0xc8, 0x4c, 0xb1, 0x55, 0x2a, 0x2f, 0xca, 0x2c, 0x49, 0xd5, 0x4d, 0xc9, 0x4f, 0x2e, 0xcd,
+        0x4d, 0xcd, 0x2b, 0x51, 0xb2, 0xb3, 0xd1, 0x07, 0xca, 0xd8, 0x01, 0x00, 0xea, 0xf0, 0xc5, 0xdb, 0x1f, 0x00,
+        0x00, 0x00 };
+    NSData* data = [filePath hasSuffix:@".svgz"] ? [NSData dataWithBytes:emptySvgz length:sizeof(emptySvgz)]
+        : [filePath hasSuffix:@".svg"] ? [@"<svg id=\"write-document\"></svg>" dataUsingEncoding:NSUTF8StringEncoding]
+        : [@"" dataUsingEncoding:NSUTF8StringEncoding];
     if([title length] > 0 && url && [data writeToURL:url atomically:NO] == YES)
       importHandler(url, UIDocumentBrowserImportModeMove);
     else
@@ -452,13 +490,27 @@ int iosSafeAreaInsets(float* top, float* bottom)
     [self presentDocumentAtURL:sourceURL];
 }
 
+// OneDrive (iPadOS 26) gives a just-created document a placeholder URL (".../File Provider Storage/temp|n|UUID/file")
+//  which doesn't exist on disk until the upload completes and never resolves to the uploaded item's URL, so
+//  opening it gives an unsaved "Untitled" document; instead, user must open new doc after upload completes
+static BOOL isPlaceholderURL(NSURL* url) { return [url.path containsString:@"/File Provider Storage/temp|"]; }
+
 - (void)documentBrowser:(UIDocumentBrowserViewController *)controller didImportDocumentAtURL:(NSURL *)sourceURL toDestinationURL:(NSURL *)destinationURL {
+  if(isPlaceholderURL(destinationURL)) {
+    NSLog(@"Not opening placeholder URL for new document: %@", destinationURL);
+    showDocAlert(@(_("Document created")),
+        @(_("The new document is being uploaded. Open it from this folder once the upload finishes.")));
+    return;
+  }
   // Present the Document View Controller for the newly created document
   [self presentDocumentAtURL:destinationURL];
 }
 
 - (void)documentBrowser:(UIDocumentBrowserViewController *)controller failedToImportDocumentAtURL:(NSURL *)documentURL error:(NSError * _Nullable)error {
-  // Make sure to handle the failed import appropriately, e.g., by presenting an error message to the user.
+  // also called w/ error = nil if document creation is cancelled (importHandler(nil, ...))
+  NSLog(@"Failed to create document %@: %@", documentURL, error);
+  if(error && !([error.domain isEqualToString:NSCocoaErrorDomain] && error.code == NSUserCancelledError))
+    showDocAlert(@(_("Error creating document")), error.localizedDescription ?: @"");
 }
 
 - (void)presentDocumentAtURL:(NSURL *)documentURL
@@ -683,7 +735,15 @@ void showDocumentBrowser()
 void iosCloseDocument(void* _doc)
 {
   WriteDocument* doc = (__bridge_transfer WriteDocument*)_doc;
-  [doc closeWithCompletionHandler:nil];
+  [doc closeWithCompletionHandler:^(BOOL success) {
+    // handleError: is normally called first and shows the alert; this is a fallback
+    if(!success && !doc.errorShown) {
+      doc.errorShown = YES;
+      NSLog(@"WriteDocument close failed for %@", doc.fileURL);
+      showDocAlert(@(_("Error saving document")), [NSString stringWithFormat:@"%@\n\n%@",
+          doc.fileURL.lastPathComponent ?: @"", @(_("Recent changes may not have been saved."))]);
+    }
+  }];
 }
 
 void iosSaveDocument(void* _doc, void* data, int len)

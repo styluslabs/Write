@@ -571,7 +571,9 @@ Document::loadresult_t Document::load(const pugi::xml_document& doc, const char*
         .find_child_by_attribute("script", "type", "text/writeconfig"));
   // probably isn't necessary
   dirtyCount = 0;
-  if(pages.empty()) return LOAD_FATAL;
+  // Write container (not html) w/ no pages and no errors is treated like an empty file - this is used for
+  //  new documents on iOS since OneDrive fails to upload empty files
+  if(pages.empty()) return ok && svgcontainer && !body ? LOAD_EMPTYDOC : LOAD_FATAL;
   if(!ok) return LOAD_NONFATAL;
   if(!svgcontainer) return LOAD_NONWRITE;
   return LOAD_OK;
@@ -609,8 +611,11 @@ bool Document::isModified() const
 //  LOAD_EMPTYDOC, but I'd like to minimize number of state variables
 bool Document::isEmptyFile() const
 {
+  // empty Write container (<svg id="write-document"></svg>, gzipped for svgz), as created for new documents
+  //  on iOS, is < 64 bytes; any saved document is much larger
+  static constexpr size_t MAX_EMPTY_FILE_SIZE = 64;
   // first two checks are just to avoid checking size()
-  return numPages() == 1 && pages[0]->strokeCount() == 0 && blockStream && blockStream->size() == 0;
+  return numPages() == 1 && pages[0]->strokeCount() == 0 && blockStream && blockStream->size() < MAX_EMPTY_FILE_SIZE;
 }
 
 // To delete a document, first load it with delayload = true, then
